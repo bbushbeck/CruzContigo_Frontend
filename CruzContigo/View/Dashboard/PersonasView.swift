@@ -58,6 +58,7 @@ struct MasView: View {
     @State private var ruta: [Ruta] = []
     @State private var confirmarCierre = false
     @AppStorage("onboardingCompletado") private var onboardingCompletado = true
+    @AppStorage("bloqueoBiometrico") private var bloqueoBiometrico = true
 
     var body: some View {
         NavigationStack(path: $ruta) {
@@ -77,6 +78,18 @@ struct MasView: View {
                         }
                     }
                     .tarjetaBorde()
+
+                    // RNF-01: bloqueo local con biometría o PIN del dispositivo.
+                    if Biometria.disponible {
+                        Toggle(isOn: $bloqueoBiometrico) {
+                            Label("Bloqueo con biometría o PIN", systemImage: "lock.shield.fill")
+                                .font(.app(.headline))
+                        }
+                        .tint(.brandRed)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .padding(.horizontal, 16)
+                        .tarjetaBorde(radio: 16)
+                    }
 
                     Button(role: .destructive) {
                         confirmarCierre = true

@@ -31,6 +31,8 @@ enum APIError: LocalizedError {
     case servidor(String)
     /// 403: la cuenta no tiene (o ya no tiene) permiso sobre el recurso.
     case sinAcceso(String)
+    /// 401: el servidor rechazó el token (sesión expirada o revocada, RNF-01).
+    case sesionExpirada(String)
     case decodificacion(Error)
     case red(Error)
 
@@ -40,10 +42,16 @@ enum APIError: LocalizedError {
         case .http(let codigo): "El servidor respondió con error \(codigo)."
         case .servidor(let mensaje): mensaje
         case .sinAcceso(let mensaje): mensaje
+        case .sesionExpirada(let mensaje): mensaje
         case .decodificacion: "No se pudieron leer los datos recibidos."
         case .red: "No hay conexión con el servidor."
         }
     }
+}
+
+extension Notification.Name {
+    /// Se publica cuando la API responde 401; la app debe volver a la pantalla de acceso.
+    static let sesionExpiro = Notification.Name("CruzContigo.sesionExpiro")
 }
 
 struct APIClient {
@@ -117,6 +125,15 @@ struct APIClient {
         guard let http = respuesta as? HTTPURLResponse else { throw APIError.respuestaInvalida }
         guard (200..<300).contains(http.statusCode) else {
             let cuerpo = try? Self.decoder.decode(RespuestaError.self, from: datos)
+            if http.statusCode == 401 {
+                // RNF-01: sesión expirada o revocada. Se borra el token local y se avisa a la app.
+                AuthTokenStore.shared.eliminar()
+                let mensaje = cuerpo?.mensaje ?? "La sesión expiró. Vuelve a iniciar sesión."
+                DispatchQueue.main.async {
+                    NotificationCenter.default.post(name: .sesionExpiro, object: nil)
+                }
+                throw APIError.sesionExpirada(mensaje)
+            }
             if http.statusCode == 403 {
                 throw APIError.sinAcceso(cuerpo?.mensaje ?? "Ya no tienes acceso a esta información.")
             }

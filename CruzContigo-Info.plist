@@ -4,6 +4,8 @@
 <dict>
 	<key>CRUZ_API_URL</key>
 	<string>$(CRUZ_API_URL)</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>CruzContigo usa Face ID para proteger el acceso a tu información de cuidado.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

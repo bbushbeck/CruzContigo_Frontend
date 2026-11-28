@@ -59,6 +59,15 @@ final class AuthViewModel {
         cambiarNumero()
     }
 
+    /// RNF-01: la API respondió 401; se limpia el estado local porque el servidor ya rechazó el token.
+    func sesionExpiro() {
+        tokens.eliminar()
+        FichasEmergenciaGuardadas.eliminarTodas()
+        estaAutenticado = false
+        cambiarNumero()
+        mensajeError = "La sesión expiró. Vuelve a iniciar sesión."
+    }
+
     private func telefonoParaEnvio() -> String {
         let digitos = telefono.filter(\.isNumber)
         return !telefono.hasPrefix("+") && digitos.count == 10 ? "+52\(digitos)" : telefono
