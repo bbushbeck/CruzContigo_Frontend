@@ -57,6 +57,12 @@ struct MasView: View {
     @Environment(AuthViewModel.self) private var auth
     @State private var ruta: [Ruta] = []
     @State private var confirmarCierre = false
+    @State private var mostrarCambiarRol = false
+    @AppStorage("rolUsuario") private var rolUsuario = UserRole.cuidador.rawValue
+
+    private var tituloRolActual: String {
+        UserRole(rawValue: rolUsuario) == .recibeCuidados ? "Recibo cuidados" : "Soy cuidador"
+    }
     @AppStorage("onboardingCompletado") private var onboardingCompletado = true
     @AppStorage("bloqueoBiometrico") private var bloqueoBiometrico = true
 
@@ -91,6 +97,27 @@ struct MasView: View {
                         .tarjetaBorde(radio: 16)
                     }
 
+                    Button {
+                        mostrarCambiarRol = true
+                    } label: {
+                        HStack {
+                            Label("Tipo de cuenta", systemImage: "person.crop.circle")
+                                .font(.app(.headline))
+                                .foregroundColor(.primary)
+                            Spacer()
+                            Text(tituloRolActual)
+                                .font(.app(.subheadline))
+                                .foregroundColor(.textoSuave)
+                            Image(systemName: "chevron.right")
+                                .font(.app(.caption))
+                                .foregroundColor(.textoSuave)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .padding(.horizontal, 16)
+                        .tarjetaBorde(radio: 16)
+                    }
+                    .buttonStyle(.plain)
+
                     Button(role: .destructive) {
                         confirmarCierre = true
                     } label: {
@@ -115,6 +142,9 @@ struct MasView: View {
             .fondoBarraEstado()
             .toolbar(.hidden, for: .navigationBar)
             .conDestinos()
+            .sheet(isPresented: $mostrarCambiarRol) {
+                CambiarRolView()
+            }
             .confirmationDialog("¿Cerrar sesión?", isPresented: $confirmarCierre, titleVisibility: .visible) {
                 Button("Cerrar sesión", role: .destructive) {
                     Task {
