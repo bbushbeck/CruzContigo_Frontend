@@ -75,6 +75,10 @@ struct APIClient {
         try await enviar(path, metodo: "GET", cuerpo: Optional<Int>.none)
     }
 
+    func getData(_ path: String) async throws -> Data {
+        try await ejecutar(path, metodo: "GET", cuerpo: Optional<Int>.none)
+    }
+
     /// GET con parámetros de consulta (`?clave=valor`), que no se pueden poner en `path`.
     func get<T: Decodable>(_ path: String, consulta: [URLQueryItem]) async throws -> T {
         try await enviar(path, metodo: "GET", cuerpo: Optional<Int>.none, consulta: consulta)
