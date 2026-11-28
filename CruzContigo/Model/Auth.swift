@@ -16,3 +16,11 @@ struct VerificacionCodigo: Encodable {
 struct RespuestaAuth: Decodable {
     let token: String
 }
+
+struct ActualizarRolPreferido: Encodable {
+    let rolPreferido: String
+}
+
+struct RespuestaRolPreferido: Decodable {
+    let rolPreferido: String
+}

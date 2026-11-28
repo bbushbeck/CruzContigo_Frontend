@@ -10,6 +10,13 @@ import SwiftUI
 enum UserRole: String {
     case cuidador
     case recibeCuidados
+
+    var valorAPI: String {
+        switch self {
+        case .cuidador: return "cuidador"
+        case .recibeCuidados: return "recibe_cuidados"
+        }
+    }
 }
 
 struct OnboardingRoleView: View {
@@ -86,7 +93,9 @@ struct OnboardingRoleView: View {
     private var footer: some View {
         VStack(spacing: 14) {
             PrimaryButton(title: "Continuar") {
-                rolGuardado = (selectedRole ?? .cuidador).rawValue
+                let rol = selectedRole ?? .cuidador
+                rolGuardado = rol.rawValue
+                Task { try? await AuthService().actualizarRolPreferido(rol.valorAPI) }
                 onContinuar()
             }
             Text("Podrás cambiar tu perfil más adelante.")

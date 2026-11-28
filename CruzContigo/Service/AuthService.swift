@@ -16,6 +16,13 @@ struct AuthService {
         )
     }
 
+    func actualizarRolPreferido(_ rol: String) async throws {
+        let _: RespuestaRolPreferido = try await api.put(
+            "/auth/rol-preferido",
+            cuerpo: ActualizarRolPreferido(rolPreferido: rol)
+        )
+    }
+
     func cerrarSesion(token: String) async throws {
         var cliente = api
         cliente.token = token
