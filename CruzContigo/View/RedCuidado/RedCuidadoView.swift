@@ -12,6 +12,11 @@ struct RedCuidadoView: View {
 
     @Environment(FamiliaresStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("rolUsuario") private var rolUsuario = UserRole.cuidador.rawValue
+
+    private var soloLectura: Bool {
+        rolUsuario == UserRole.recibeCuidados.rawValue
+    }
     @State private var viewModel = RedCuidadoViewModel()
     @State private var seleccion: UUID?
     @State private var invitando = false
@@ -57,15 +62,19 @@ struct RedCuidadoView: View {
                         invitacionesRecibidas
                     }
 
-                    Button { canjeando = true } label: {
-                        Label("Tengo un código de invitación", systemImage: "ticket.fill")
-                            .font(.app(.headline))
-                            .frame(maxWidth: .infinity, minHeight: 52)
-                            .background(RoundedRectangle(cornerRadius: 16).fill(Color.tintaSuave))
+                    if !soloLectura {
+                        Button { canjeando = true } label: {
+                            Label("Tengo un código de invitación", systemImage: "ticket.fill")
+                                .font(.app(.headline))
+                                .frame(maxWidth: .infinity, minHeight: 52)
+                                .background(RoundedRectangle(cornerRadius: 16).fill(Color.tintaSuave))
+                        }
                     }
 
                     if personas.isEmpty {
-                        Text("Cuando agregues a una persona o aceptes una invitación, aquí verás quién más la cuida.")
+                        Text(soloLectura
+                             ? "Aquí verás a las personas que te cuidan."
+                             : "Cuando agregues a una persona o aceptes una invitación, aquí verás quién más la cuida.")
                             .font(.app(.subheadline))
                             .foregroundColor(.textoSuave)
                     } else {
@@ -229,7 +238,7 @@ struct RedCuidadoView: View {
                     }
                     .accessibilityHint("A quién llamar si a \(persona.nombre) le pasa algo")
 
-                    if red.puedeInvitar {
+                    if red.puedeInvitar, !soloLectura {
                         if !red.invitaciones.isEmpty {
                             SeccionFicha(titulo: "Invitaciones pendientes", icono: "hourglass", vacio: "") {
                                 ForEach(Array(red.invitaciones.enumerated()), id: \.element.id) { indice, invitacion in
@@ -245,7 +254,7 @@ struct RedCuidadoView: View {
                             .font(.app(.subheadline).weight(.bold))
                             .foregroundColor(.brandRed)
                             .frame(maxWidth: .infinity, minHeight: 44)
-                    } else {
+                    } else if !soloLectura {
                         Label("Solo la persona titular o su responsable puede invitar.", systemImage: "info.circle")
                             .font(.app(.footnote))
                             .foregroundColor(.textoSuave)

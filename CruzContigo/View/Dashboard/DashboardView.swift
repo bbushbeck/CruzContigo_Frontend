@@ -15,6 +15,11 @@ struct DashboardView: View {
     @Environment(\.dynamicTypeSize) private var tipo
     @AppStorage(ClavesApp.personaSeleccionada) private var seleccionID = ""
     @AppStorage(ClavesApp.primerosPasosOcultos) private var primerosPasosOcultos = false
+    @AppStorage("rolUsuario") private var rolUsuario = UserRole.cuidador.rawValue
+
+    private var recibeCuidados: Bool {
+        rolUsuario == UserRole.recibeCuidados.rawValue
+    }
     @State private var mostrarEmergencia = false
     @Environment(\.openURL) private var abrirURL
 
@@ -29,7 +34,9 @@ struct DashboardView: View {
                     encabezado
                     saludo
                     accesoFrida
-                    seccionPersonas
+                    if !recibeCuidados {
+                        seccionPersonas
+                    }
                     Button { mostrarEmergencia = true } label: { EmergenciaCard() }
                         .buttonStyle(.plain)
                     if let seleccionada {
@@ -42,7 +49,7 @@ struct DashboardView: View {
                                     .background(RoundedRectangle(cornerRadius: 16).fill(Color.tintaSuave))
                             }
                         } else {
-                            if !primerosPasosOcultos {
+                            if !recibeCuidados, !primerosPasosOcultos {
                                 PrimerosPasosView(
                                     persona: seleccionada,
                                     abrir: { ruta.append($0) },
@@ -164,10 +171,15 @@ struct DashboardView: View {
     }
 
     private var subtitulo: String {
+        if recibeCuidados {
+            return store.familiares.isEmpty
+                ? "Tu información aparecerá aquí cuando se registre."
+                : "Aquí tienes tu información de salud."
+        }
         switch store.familiares.count {
-        case 0: "Empecemos por registrar a la persona que cuidas."
-        case 1: "Aquí tienes lo importante sobre \(store.familiares[0].nombre)."
-        default: "Elige a quién quieres atender ahora."
+        case 0: return "Empecemos por registrar a la persona que cuidas."
+        case 1: return "Aquí tienes lo importante sobre \(store.familiares[0].nombre)."
+        default: return "Elige a quién quieres atender ahora."
         }
     }
 
@@ -277,7 +289,7 @@ struct DashboardView: View {
         VStack(alignment: .leading, spacing: 12) {
             SeccionHeader(titulo: "Accesos rápidos") {
                 NavigationLink(value: Ruta.familiar(persona.id)) {
-                    EnlaceTexto(titulo: "Perfil de \(persona.nombre)")
+                    EnlaceTexto(titulo: recibeCuidados ? "Mi perfil" : "Perfil de \(persona.nombre)")
                 }
             }
             if (tipo.isAccessibilitySize || preferencias.lecturaFacil) {
