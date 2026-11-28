@@ -19,6 +19,7 @@ struct MainTabView: View {
     @Environment(FamiliaresStore.self) private var familiares
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(ClavesApp.personaSeleccionada) private var seleccionID = ""
+    @AppStorage("rolUsuario") private var rolUsuario = UserRole.cuidador.rawValue
     @State private var pestana: Pestana = .inicio
     @State private var rutaInicio: [Ruta] = []
     @State private var mostrarFrida = false
@@ -41,8 +42,10 @@ struct MainTabView: View {
                 DashboardView(pestana: $pestana, ruta: $rutaInicio, hablarConFrida: { mostrarFrida = true })
             }
             if !preferencias.lecturaFacil {
-                Tab("Personas", systemImage: "person.2.fill", value: .personas) {
-                    PersonasView()
+                if rolUsuario != UserRole.recibeCuidados.rawValue {
+                    Tab("Personas", systemImage: "person.2.fill", value: .personas) {
+                        PersonasView()
+                    }
                 }
                 Tab("Recordatorios", systemImage: "bell.fill", value: .recordatorios) {
                     NavigationStack {
