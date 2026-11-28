@@ -58,6 +58,10 @@ struct MasView: View {
     @State private var ruta: [Ruta] = []
     @State private var confirmarCierre = false
     @State private var mostrarCambiarRol = false
+    @State private var archivoDatos: URL?
+    @State private var procesandoCuenta = false
+    @State private var confirmarEliminacion = false
+    @State private var errorCuenta: String?
     @AppStorage("rolUsuario") private var rolUsuario = UserRole.cuidador.rawValue
 
     private var tituloRolActual: String {
@@ -118,6 +122,48 @@ struct MasView: View {
                     }
                     .buttonStyle(.plain)
 
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Tus datos (ARCO)")
+                            .font(.app(.caption)).bold()
+                            .foregroundColor(.textoSuave)
+                            .padding([.horizontal, .top], 16)
+                        Button {
+                            Task { await descargarDatos() }
+                        } label: {
+                            HStack {
+                                Label("Descargar mis datos", systemImage: "arrow.down.doc.fill")
+                                    .font(.app(.headline))
+                                    .foregroundColor(.primary)
+                                Spacer()
+                                if procesandoCuenta && archivoDatos == nil {
+                                    ProgressView()
+                                } else if archivoDatos != nil {
+                                    ShareLink(item: archivoDatos!) {
+                                        Label("Compartir", systemImage: "square.and.arrow.up")
+                                            .font(.app(.subheadline))
+                                    }
+                                }
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .padding(.horizontal, 16)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(procesandoCuenta)
+                        Divider().padding(.leading, 16)
+                        Button(role: .destructive) {
+                            confirmarEliminacion = true
+                        } label: {
+                            Label("Eliminar mi cuenta y mis datos", systemImage: "trash.fill")
+                                .font(.app(.headline))
+                                .foregroundColor(.brandRed)
+                                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                                .padding(.horizontal, 16)
+                        }
+                        .disabled(procesandoCuenta)
+                    }
+                    .padding(.bottom, 8)
+                    .tarjetaBorde(radio: 16)
+
                     Button(role: .destructive) {
                         confirmarCierre = true
                     } label: {
@@ -156,6 +202,48 @@ struct MasView: View {
             } message: {
                 Text("Tendrás que verificar tu número de nuevo para entrar.")
             }
+            .confirmationDialog("¿Eliminar tu cuenta?", isPresented: $confirmarEliminacion, titleVisibility: .visible) {
+                Button("Eliminar definitivamente", role: .destructive) {
+                    Task { await eliminarCuenta() }
+                }
+                Button("Cancelar", role: .cancel) {}
+            } message: {
+                Text("Se eliminarán tus datos de forma definitiva y no podrás recuperarlos. Esta acción queda registrada.")
+            }
+            .alert("No se pudo completar", isPresented: Binding(
+                get: { errorCuenta != nil }, set: { if !$0 { errorCuenta = nil } }
+            )) {
+                Button("Aceptar", role: .cancel) {}
+            } message: {
+                Text(errorCuenta ?? "")
+            }
+        }
+    }
+
+    private func descargarDatos() async {
+        guard !procesandoCuenta else { return }
+        procesandoCuenta = true
+        defer { procesandoCuenta = false }
+        do {
+            let datos = try await CuentaService().descargarDatos()
+            let archivo = FileManager.default.temporaryDirectory.appending(path: "mis-datos-cruzcontigo.json")
+            try datos.write(to: archivo, options: [.atomic, .completeFileProtection])
+            archivoDatos = archivo
+        } catch {
+            errorCuenta = error.localizedDescription
+        }
+    }
+
+    private func eliminarCuenta() async {
+        guard !procesandoCuenta else { return }
+        procesandoCuenta = true
+        defer { procesandoCuenta = false }
+        do {
+            try await CuentaService().eliminarCuenta()
+            await auth.cerrarSesion()
+            withAnimation { onboardingCompletado = false }
+        } catch {
+            errorCuenta = error.localizedDescription
         }
     }
 }
