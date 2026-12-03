@@ -32,7 +32,16 @@ struct Medication: Identifiable, Codable, Equatable {
     }
 
     var doseLabel: String {
-        [dose, unit].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
+        [Self.sinCerosFinales(dose), unit].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    /// La API envía la dosis como DECIMAL(10,2): «500.00» se muestra «500» y «0.50», «0.5».
+    private static func sinCerosFinales(_ texto: String) -> String {
+        guard texto.contains("."), Double(texto) != nil else { return texto }
+        var limpio = texto
+        while limpio.hasSuffix("0") { limpio.removeLast() }
+        if limpio.hasSuffix(".") { limpio.removeLast() }
+        return limpio
     }
 }
 

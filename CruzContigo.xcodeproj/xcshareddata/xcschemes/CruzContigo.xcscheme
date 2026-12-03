@@ -63,7 +63,7 @@
       <EnvironmentVariables>
          <EnvironmentVariable
             key = "CRUZ_API_URL"
-            value = "http://10.22.238.230:3000"
+            value = "https://cruzcontigo.briany.dev"
             isEnabled = "YES">
          </EnvironmentVariable>
       </EnvironmentVariables>

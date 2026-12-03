@@ -102,7 +102,7 @@ struct FridaView: View {
                         .frame(minHeight: 44)
                     }
                     if consultaActiva != nil {
-                        ProgressView("Preparando la consulta…")
+                        ProgressView("Frida está pensando…")
                     } else if apoyoActivo == nil, relato?.muestraOferta == true {
                         accionesDelRelato
                     }
@@ -371,7 +371,7 @@ struct FridaView: View {
                 return
             }
             if soloEscuchar {
-                registrarRelato(texto, orientacion: interpretacion?.orientacion)
+                try await registrarRelato(texto, orientacion: interpretacion?.orientacion)
                 return
             }
             let nueva = InterpretacionFrida.resolverConsulta(
@@ -424,7 +424,7 @@ struct FridaView: View {
             porResolver = nil
             opciones = []
             if esRelato || (relatoPrevio != nil && !BorradorDiarioFrida.esConsultaExplicita(texto)) {
-                registrarRelato(texto, orientacion: interpretacion?.orientacion)
+                try await registrarRelato(texto, orientacion: interpretacion?.orientacion)
             } else {
                 mensajes.append(Mensaje("Puedes contarme algo de tu día o pedirme medicamentos, recordatorios o contactos de emergencia."))
             }
@@ -574,7 +574,7 @@ struct FridaView: View {
             ?? (diariosDisponibles.count == 1 ? diariosDisponibles.first?.id : nil)
     }
 
-    private func registrarRelato(_ texto: String, orientacion: SugerenciaNotaFrida?) {
+    private func registrarRelato(_ texto: String, orientacion: SugerenciaNotaFrida?) async throws {
         guard texto.count <= SolicitudNota.largoMaximo else {
             mensajes.append(Mensaje("Cuéntame una parte a la vez. Una nota del diario admite hasta \(SolicitudNota.largoMaximo) caracteres."))
             return
@@ -598,8 +598,18 @@ struct FridaView: View {
         let pregunta = escuchaSinApuro ? nil : actualizado.elegirPregunta(
             sugerencia, ultimoMensaje: texto, sugeridaPorModelo: delModelo != nil
         )
-        let respuesta = actualizado.responder(sugerencia, texto: texto, pregunta: pregunta)
+        let guia = actualizado.responder(sugerencia, texto: texto, pregunta: pregunta)
         relato = actualizado
+        // El modelo de la PC redacta con la personalidad de Frida; si no responde, queda la frase de la app.
+        let historial = mensajes.dropLast().suffix(8).map {
+            FridaServidor.Turno(deFrida: !$0.delUsuario, texto: String($0.texto.prefix(600)))
+        }
+        let redactada = try? await FridaServidor.redactar(
+            ultimoMensaje: texto, historial: Array(historial), sugerencia: sugerencia, pregunta: pregunta,
+            respuestaGuia: guia, recibeCuidados: rolUsuario == UserRole.recibeCuidados.rawValue
+        )
+        try Task.checkCancellation()
+        let respuesta = redactada ?? guia
         if !respuesta.isEmpty { mensajes.append(Mensaje(respuesta)) }
     }
 
