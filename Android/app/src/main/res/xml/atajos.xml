@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="frida"
+        android:icon="@drawable/frida_avatar"
+        android:shortcutShortLabel="@string/atajo_frida">
+        <intent
+            android:action="com.bushbeck.cruzcontigo.FRIDA"
+            android:targetPackage="com.bushbeck.cruzcontigo"
+            android:targetClass="com.bushbeck.cruzcontigo.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="recordatorios_hoy"
+        android:icon="@drawable/frida_avatar"
+        android:shortcutShortLabel="@string/atajo_recordatorios">
+        <intent
+            android:action="com.bushbeck.cruzcontigo.FRIDA_RECORDATORIOS"
+            android:targetPackage="com.bushbeck.cruzcontigo"
+            android:targetClass="com.bushbeck.cruzcontigo.MainActivity" />
+    </shortcut>
+</shortcuts>

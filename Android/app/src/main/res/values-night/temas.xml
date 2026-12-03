@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Tema.CruzContigo" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fondo_ventana</item>
+        <item name="android:colorPrimary">@color/rojo_marca</item>
+        <item name="android:colorAccent">@color/rojo_marca</item>
+    </style>
+</resources>
