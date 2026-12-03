@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 
 private val numerosFijos = listOf(
     ContactoEmergencia("Emergencias", "911", "911"),
-    ContactoEmergencia("Cruz Roja", "065 · Ambulancias", "065"),
+    ContactoEmergencia("Cruz Roja", "(81) 1477 1482 · Ambulancias", "8114771482"),
 )
 
 @Composable

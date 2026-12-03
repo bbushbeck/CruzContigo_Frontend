@@ -31,7 +31,7 @@ struct FichaEmergenciaView: View {
 
     private static let numerosFijos = [
         ContactoEmergencia(nombre: "Emergencias", detalle: "911", telefono: "911"),
-        ContactoEmergencia(nombre: "Cruz Roja", detalle: "065 · Ambulancias", telefono: "065"),
+        ContactoEmergencia(nombre: "Cruz Roja", detalle: "(81) 1477 1482 · Ambulancias", telefono: "8114771482"),
     ]
 
     var body: some View {

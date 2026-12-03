@@ -304,7 +304,7 @@ private fun EmergenciaSheet(persona: Familiar?, cerrar: () -> Unit, abrirFicha: 
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(20.dp))
                     .background(Tema.colores.rojoSolido)
-                    .boton { llamada = "¿Llamar a Cruz Roja (065)?" to "065" }
+                    .boton { llamada = "¿Llamar a Cruz Roja al (81) 1477 1482?" to "8114771482" }
                     .heightIn(min = 80.dp)
                     .padding(20.dp),
                 Arrangement.spacedBy(14.dp),
@@ -313,7 +313,7 @@ private fun EmergenciaSheet(persona: Familiar?, cerrar: () -> Unit, abrirFicha: 
                 Icono(Iconos.Telefono, 32.dp, Color.White)
                 Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
                     Texto("Llamar a Cruz Roja", Tipo.titulo3, peso = FontWeight.Bold, color = Color.White)
-                    Texto("065 · Ambulancias en Monterrey, N.L.", Tipo.subtitulo, color = Color.White)
+                    Texto("(81) 1477 1482 · Ambulancias en Monterrey, N.L.", Tipo.subtitulo, color = Color.White)
                 }
             }
             persona?.telefono?.let { telefono ->

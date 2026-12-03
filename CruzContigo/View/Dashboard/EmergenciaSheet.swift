@@ -54,7 +54,7 @@ struct EmergenciaSheet: View {
                 }
 
                 Button {
-                    llamadaPendiente = Llamada(pregunta: "¿Llamar a Cruz Roja (065)?", numero: "065")
+                    llamadaPendiente = Llamada(pregunta: "¿Llamar a Cruz Roja al (81) 1477 1482?", numero: "8114771482")
                 } label: {
                     HStack(spacing: 14) {
                         Image(systemName: "phone.fill")
@@ -62,7 +62,7 @@ struct EmergenciaSheet: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Llamar a Cruz Roja")
                                 .font(.app(.title3).weight(.bold))
-                            Text("065 · Ambulancias en Monterrey, N.L.")
+                            Text("(81) 1477 1482 · Ambulancias en Monterrey, N.L.")
                                 .font(.app(.subheadline))
                                 .opacity(0.9)
                         }
