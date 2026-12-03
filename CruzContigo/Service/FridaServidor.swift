@@ -21,23 +21,23 @@ enum FridaServidor {
         let orientacion: Orientacion
     }
 
-    private struct PedidoInterpretacion: Encodable {
+    nonisolated private struct PedidoInterpretacion: Encodable {
         let ultimoMensaje: String
         let detallesCubiertos: [String]
         let respuestasRecientes: [String]
         let relatoPrevio: String?
     }
 
-    private struct PedidoResumen: Encodable {
+    nonisolated private struct PedidoResumen: Encodable {
         let turnos: [String]
     }
 
-    struct Turno: Encodable {
+    nonisolated struct Turno: Encodable {
         let deFrida: Bool
         let texto: String
     }
 
-    private struct PedidoRedaccion: Encodable {
+    nonisolated private struct PedidoRedaccion: Encodable {
         let ultimoMensaje: String
         let historial: [Turno]
         let tono: String
@@ -61,8 +61,9 @@ enum FridaServidor {
     }
 
     /// Tras una falla de red, no se vuelve a intentar durante este tiempo para no hacer esperar cada mensaje.
-    private static let pausaTrasFalla: TimeInterval = 60
-    private static var fallaReciente: Date?
+    static let pausaTrasFalla: TimeInterval = 60
+    static var fallaReciente: Date?
+    static var protocolosAdicionales: [AnyClass] = []
 
     private static func cliente(espera: TimeInterval) throws -> APIClient {
         guard let base = AppConfig.apiBaseURL, AuthTokenStore.shared.cargar() != nil else {
@@ -74,6 +75,7 @@ enum FridaServidor {
         let configuracion = URLSessionConfiguration.ephemeral
         configuracion.timeoutIntervalForRequest = espera
         configuracion.timeoutIntervalForResource = espera
+        configuracion.protocolClasses = protocolosAdicionales + (configuracion.protocolClasses ?? [])
         return APIClient(baseURL: base, session: URLSession(configuration: configuracion))
     }
 

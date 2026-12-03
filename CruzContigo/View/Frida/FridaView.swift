@@ -102,7 +102,7 @@ struct FridaView: View {
                         .frame(minHeight: 44)
                     }
                     if consultaActiva != nil {
-                        ProgressView("Preparando la consulta…")
+                        ProgressView("Frida está pensando…")
                     } else if apoyoActivo == nil, relato?.muestraOferta == true {
                         accionesDelRelato
                     }
