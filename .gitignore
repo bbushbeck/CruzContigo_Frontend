@@ -64,3 +64,6 @@ fastlane/test_output
 .ios-build/
 .DS_Store
 Android/.idea/workspace.xml
+CruzContigo-Info.plist
+CruzContigo.xcodeproj/project.pbxproj
+CruzContigo.xcodeproj/xcshareddata/xcschemes/CruzContigo.xcscheme
