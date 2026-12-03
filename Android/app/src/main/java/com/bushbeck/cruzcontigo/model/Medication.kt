@@ -26,7 +26,12 @@ data class Medication(
         get() = if (endDate != null && endDate < MedicationDay.hoy()) MedicationStatus.discontinued
         else MedicationStatus.active
 
-    val doseLabel: String get() = listOfNotNull(dose, unit).filter { it.isNotEmpty() }.joinToString(" ")
+    val doseLabel: String get() = listOfNotNull(sinCerosFinales(dose), unit).filter { it.isNotEmpty() }.joinToString(" ")
+}
+
+private fun sinCerosFinales(texto: String): String {
+    if ('.' !in texto || texto.toDoubleOrNull() == null) return texto
+    return texto.trimEnd('0').trimEnd('.')
 }
 
 data class MedicationDraft(

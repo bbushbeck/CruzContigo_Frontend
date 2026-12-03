@@ -18,6 +18,7 @@ import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -95,6 +96,12 @@ object APIClient {
         ejecutar(ruta, "DELETE", token = token)
     }
 
+    fun clienteCon(esperaMs: Long, interceptores: List<Interceptor> = emptyList()): OkHttpClient =
+        cliente.newBuilder()
+            .callTimeout(esperaMs, TimeUnit.MILLISECONDS)
+            .apply { interceptores.forEach { addInterceptor(it) } }
+            .build()
+
     inline fun <reified T> decodificar(texto: String): T = try {
         json.decodeFromString(serializer<T>(), texto)
     } catch (_: SerializationException) {
@@ -112,6 +119,7 @@ object APIClient {
         cuerpo: String? = null,
         consulta: Map<String, String> = emptyMap(),
         token: String? = null,
+        http: OkHttpClient = cliente,
     ): String = withContext(Dispatchers.IO) {
         val base = AppConfig.apiBaseURL
             ?: throw APIError.Servidor("Configura CRUZ_API_URL para conectar con la API.")
@@ -126,7 +134,7 @@ object APIClient {
             .build()
 
         val (codigo, texto) = try {
-            cliente.newCall(peticion).esperar().use { it.code to it.body.string() }
+            http.newCall(peticion).esperar().use { it.code to it.body.string() }
         } catch (_: IOException) {
             throw APIError.Red()
         }

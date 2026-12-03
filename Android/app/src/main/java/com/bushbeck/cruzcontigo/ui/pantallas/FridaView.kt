@@ -130,7 +130,7 @@ private fun Conversacion(chat: FridaChat, modifier: Modifier) {
             BotonChat(familiar.nombreCompleto, habilitado = !chat.ocupada) { chat.elegir(familiar) }
         }
         if (chat.ocupada) {
-            Cargando("Preparando la consulta…")
+            Cargando("Frida está pensando…")
         } else if (chat.muestraAccionesDelRelato) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),

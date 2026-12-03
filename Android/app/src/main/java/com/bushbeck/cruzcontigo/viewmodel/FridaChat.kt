@@ -180,7 +180,7 @@ class FridaChat(
     private fun interpretar(texto: String, soloEscuchar: Boolean = false, pedido: PedidoDiarioFrida? = null) {
         val previo = relato
         ejecutar {
-            val modelo = intentar { FridaDiario.modelo?.interpretar(texto, previo) }.getOrNull()
+            val modelo = FridaDiario.interpretar(texto, previo)
             if (pedido != null) {
                 atenderPedidoDiario(pedido, modelo?.orientacion)
                 return@ejecutar
@@ -300,7 +300,7 @@ class FridaChat(
 
     private suspend fun prepararNota(borrador: BorradorDiarioFrida, pedido: PedidoDiarioFrida? = null) {
         if (familiares.familiares.isEmpty()) familiares.cargar()
-        val seleccion = intentar { FridaDiario.modelo?.seleccionarResumen(borrador.fragmentos) }.getOrNull()
+        val seleccion = FridaDiario.seleccionarResumen(borrador.fragmentos)
         val nota = borrador.notaParaRevision(seleccion)
         val destino =
             pedido?.destinoUnico(borrador.nota.texto, familiares.familiares, diariosDisponibles, recibeCuidados)
@@ -332,7 +332,7 @@ class FridaChat(
         return (diarios.firstOrNull { it.id == familiarSeleccionado } ?: diarios.singleOrNull())?.id
     }
 
-    private fun registrarRelato(texto: String, orientacion: SugerenciaNotaFrida?) {
+    private suspend fun registrarRelato(texto: String, orientacion: SugerenciaNotaFrida?) {
         if (texto.length > SolicitudNota.largoMaximo) {
             decir("Cuéntame una parte a la vez. Una nota del diario admite hasta ${SolicitudNota.largoMaximo} caracteres.")
             return
@@ -355,8 +355,15 @@ class FridaChat(
         }
         val (conPregunta, pregunta) = if (escuchaSinApuro) actualizado to null
         else actualizado.elegirPregunta(sugerencia, texto, sugeridaPorModelo = delModelo != null)
-        val (final, respuesta) = conPregunta.responder(sugerencia, texto, pregunta)
+        val (final, guia) = conPregunta.responder(sugerencia, texto, pregunta)
         relato = final
+        val historial = mensajes.dropLast(1).takeLast(8).map {
+            FridaServidor.Turno(deFrida = !it.delUsuario, texto = it.texto.take(600))
+        }
+        val redactada = intentar {
+            FridaServidor.redactar(texto, historial, sugerencia, pregunta, guia, recibeCuidados)
+        }.getOrNull()
+        val respuesta = redactada ?: guia
         if (respuesta.isNotEmpty()) decir(respuesta)
     }
 
