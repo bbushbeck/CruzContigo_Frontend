@@ -22,6 +22,8 @@ struct Medication: Identifiable, Codable, Equatable {
     var frequency: String? = nil
     /// HU-05: horario de la toma en formato HH:mm (hora local).
     var scheduleTime: String? = nil
+    var scheduleTimes: [String]? = nil
+    var timeZone: String? = nil
     var startDate: String
     var endDate: String? = nil
     var indication: String? = nil
@@ -31,6 +33,11 @@ struct Medication: Identifiable, Codable, Equatable {
     var status: MedicationStatus {
         if let endDate, endDate < MedicationDay.string(from: .now) { return .discontinued }
         return .active
+    }
+
+    var horarios: [String] {
+        if let scheduleTimes, !scheduleTimes.isEmpty { return scheduleTimes }
+        return scheduleTime.map { [$0] } ?? []
     }
 
     var doseLabel: String {

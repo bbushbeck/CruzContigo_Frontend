@@ -76,6 +76,7 @@ struct DashboardView: View {
         .task(id: store.estado) {
             // HU-19: deja lista la ficha de emergencia de cada familiar para usarla sin red.
             if store.estado == .listo {
+                await RecordatoriosMedicamentos().sincronizarTodos(store.familiares)
                 await SincronizadorFichaEmergencia().sincronizarTodas(store.familiares)
             }
         }

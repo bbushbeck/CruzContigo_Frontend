@@ -32,7 +32,7 @@ struct MedicationDetailView: View {
                         LabeledContent("Presentación", value: medication.presentation ?? "No especificada")
                         LabeledContent("Dosis", value: medication.doseLabel)
                         LabeledContent("Frecuencia", value: medication.frequency ?? "No indicada")
-                        LabeledContent("Horario de la toma", value: medication.scheduleTime ?? "No indicado")
+                        LabeledContent("Horarios", value: medication.horarios.isEmpty ? "No indicados" : medication.horarios.joined(separator: " · "))
                         LabeledContent("Inicio", value: MedicationDay.label(medication.startDate))
                         if let end = medication.endDate {
                             LabeledContent("Fin", value: MedicationDay.label(end))

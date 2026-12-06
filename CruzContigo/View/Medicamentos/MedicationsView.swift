@@ -19,7 +19,8 @@ struct MedicationsView: View {
          service: any MedicationService) {
         self.recipients = recipients
         _selectedRecipientID = State(initialValue: selectedRecipient?.id ?? recipients.first?.id)
-        _model = StateObject(wrappedValue: MedicationViewModel(service: service))
+        let nombres = Dictionary(recipients.map { ($0.id, $0.name) }, uniquingKeysWith: { primero, _ in primero })
+        _model = StateObject(wrappedValue: MedicationViewModel(service: service, nombres: nombres))
     }
 
     var body: some View {
