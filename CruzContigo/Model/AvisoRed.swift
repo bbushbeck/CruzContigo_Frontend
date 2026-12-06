@@ -2,6 +2,7 @@ import Foundation
 
 enum TipoAviso: String, Decodable {
     case tomaSinRegistrar = "toma_sin_registrar"
+    case resurtido
     case otro
 
     init(from decoder: Decoder) throws {
@@ -12,13 +13,14 @@ enum TipoAviso: String, Decodable {
     var icono: String {
         switch self {
         case .tomaSinRegistrar: "pills.circle.fill"
+        case .resurtido: "cross.vial.fill"
         case .otro: "bell.badge.fill"
         }
     }
 
     var modulo: Modulo {
         switch self {
-        case .tomaSinRegistrar: .medicamentos
+        case .tomaSinRegistrar, .resurtido: .medicamentos
         case .otro: .recordatorios
         }
     }

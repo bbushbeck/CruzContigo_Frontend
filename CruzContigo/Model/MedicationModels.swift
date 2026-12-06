@@ -30,6 +30,7 @@ struct Medication: Identifiable, Codable, Equatable {
     var stock: String? = nil
     var refillThresholdDays: Int = 5
     var missedMarginMinutes: Int? = nil
+    var daysLeft: Int? = nil
 
     var status: MedicationStatus {
         if let endDate, endDate < MedicationDay.string(from: .now) { return .discontinued }
@@ -39,6 +40,20 @@ struct Medication: Identifiable, Codable, Equatable {
     var horarios: [String] {
         if let scheduleTimes, !scheduleTimes.isEmpty { return scheduleTimes }
         return scheduleTime.map { [$0] } ?? []
+    }
+
+    var necesitaResurtido: Bool {
+        guard let daysLeft else { return false }
+        return daysLeft <= refillThresholdDays
+    }
+
+    var diasRestantesTexto: String? {
+        guard let daysLeft else { return nil }
+        switch daysLeft {
+        case 0: return "Sin existencias"
+        case 1: return "Alcanza para 1 día"
+        default: return "Alcanza para \(daysLeft) días"
+        }
     }
 
     var doseLabel: String {

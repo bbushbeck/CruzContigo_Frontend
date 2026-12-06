@@ -71,10 +71,12 @@ struct MedicationFormView: View {
             }
             Section("Información adicional") {
                 TextField("Indicación (opcional)", text: $draft.indication, axis: .vertical)
-                TextField("Existencias (opcional)", text: $draft.stock)
+                TextField("Dosis disponibles (opcional)", text: $draft.stock)
                     .keyboardType(.decimalPad)
                 Stepper("Umbral de resurtido: \(draft.refillThresholdDays) días",
                         value: $draft.refillThresholdDays, in: 0...32767)
+                Text("Cada toma registrada como tomada descuenta una dosis. Te avisaremos cuando queden pocos días de tratamiento.")
+                    .font(.app(.footnote)).foregroundStyle(Color.textoSuave)
             }
             Section {
                 Text("Registra únicamente indicaciones confirmadas por un profesional de salud. Esta app no calcula ni recomienda dosis.")

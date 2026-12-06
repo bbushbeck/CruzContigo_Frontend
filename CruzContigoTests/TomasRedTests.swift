@@ -54,4 +54,18 @@ struct TomasRedTests {
         store.marcarNotificados([aviso])
         #expect(store.nuevos(en: [aviso]).isEmpty)
     }
+
+    @Test("El inventario indica cuándo resurtir")
+    func inventario() {
+        var medicamento = Medication(recipientID: UUID(), name: "Metformina", dose: "850", startDate: "2026-01-01", refillThresholdDays: 3)
+        #expect(!medicamento.necesitaResurtido)
+        #expect(medicamento.diasRestantesTexto == nil)
+        medicamento.daysLeft = 3
+        #expect(medicamento.necesitaResurtido)
+        #expect(medicamento.diasRestantesTexto == "Alcanza para 3 días")
+        medicamento.daysLeft = 0
+        #expect(medicamento.diasRestantesTexto == "Sin existencias")
+        medicamento.daysLeft = 10
+        #expect(!medicamento.necesitaResurtido)
+    }
 }

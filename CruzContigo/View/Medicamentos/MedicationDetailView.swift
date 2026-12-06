@@ -42,7 +42,14 @@ struct MedicationDetailView: View {
                     }
                     Section("Información adicional") {
                         LabeledContent("Indicación", value: medication.indication ?? "No especificada")
-                        LabeledContent("Existencias", value: medication.stock ?? "No registradas")
+                        LabeledContent("Dosis disponibles", value: medication.stock ?? "No registradas")
+                        if let dias = medication.diasRestantesTexto {
+                            LabeledContent("Tratamiento", value: dias)
+                        }
+                        if medication.necesitaResurtido {
+                            Label("Quedan pocos días de tratamiento. Conviene resurtirlo.", systemImage: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.orange)
+                        }
                         LabeledContent("Umbral de resurtido", value: "\(medication.refillThresholdDays) días")
                     }
                     // HU-18: marcar la toma como tomada, omitida o pospuesta.
@@ -196,6 +203,7 @@ struct MedicationDetailView: View {
             errorToma = error.localizedDescription
         }
         await cargarHistorial(medication: medication)
+        await model.load(for: medication.recipientID)
         await AvisosRed.compartidos.actualizar()
     }
 
