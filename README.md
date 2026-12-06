@@ -65,6 +65,19 @@ cuenta, agrega un ajuste de compilación definido por el usuario llamado
 backend accesible desde el iPhone. Si también está en las variables de
 entorno del esquema **Run**, usa la misma URL o desactiva esa variable.
 
+## Widgets (HU-11, RF-40)
+
+El target `CruzContigoWidgetExtension` agrega dos widgets para la pantalla de inicio y la pantalla bloqueada:
+
+- **Próximos medicamentos:** la próxima toma con hora, nombre y dosis. En la pantalla bloqueada solo aparecen la hora y cuántos medicamentos tocan, sin nombres.
+- **Recordatorios y accesos:** el próximo recordatorio y botones a Medicinas, Avisos, Emergencia y Frida. En la pantalla bloqueada muestra solo la hora del recordatorio o un acceso a la ficha de emergencia.
+
+Los nombres de medicamentos y recordatorios están marcados como información privada (`privacySensitive`), así que iOS los oculta con el dispositivo bloqueado (por ejemplo, en StandBy).
+
+La app guarda un resumen mínimo en el App Group `group.com.bushbeck.CruzContigo` cada vez que se abre, cambia la persona seleccionada o se edita un medicamento. El widget no se conecta a la API ni lee la sesión. El resumen se borra al cerrar sesión o cuando la sesión expira. Al tocar el widget se abre la app con enlaces `cruzcontigo://widget/...`, después del desbloqueo con biometría.
+
+Para firmar en un dispositivo, el equipo de desarrollo debe tener habilitado el App Group en los targets **CruzContigo** y **CruzContigoWidgetExtension** (**Signing & Capabilities**). Si el App Group no está disponible, la app funciona igual y el widget pide abrir CruzContigo.
+
 ## Red de cuidado, contactos y diario
 
 - **Red de cuidado (HU-17, HU-26):** invita por teléfono o con un código de un solo uso (`cruzcontigo://invitacion/CODIGO`, registrado en `CruzContigo-Info.plist`) con rol administrador, cocuidador, solo lectura o temporal. El acceso temporal vence solo y no ve la ficha médica salvo que se permita.
@@ -85,7 +98,7 @@ La app se conecta a MySQL a través de la API. Las credenciales de la base de da
 
 ## Pruebas
 
-El target `CruzContigoTests` incluye pruebas unitarias con Swift Testing de modelos y validaciones de familiares, la validación del teléfono, las consultas de Frida los accesos a la ficha médica (`AccesosFichaTests`) y el formulario por pasos y la ficha de emergencia (`FichaEmergenciaTests`). Ejecútalas en Xcode con **Product → Test** o **⌘U**.
+El target `CruzContigoTests` incluye pruebas unitarias con Swift Testing de modelos y validaciones de familiares, la validación del teléfono, las consultas de Frida los accesos a la ficha médica (`AccesosFichaTests`), el formulario por pasos y la ficha de emergencia (`FichaEmergenciaTests`), y el resumen y los enlaces de los widgets (`WidgetTests`). Ejecútalas en Xcode con **Product → Test** o **⌘U**.
 
 Para una prueba manual, registra un familiar, agrega un medicamento y un recordatorio, vuelve a abrir sus pantallas para comprobar que se guardaron y consulta ambos desde Frida.
 

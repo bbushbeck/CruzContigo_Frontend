@@ -53,6 +53,7 @@ final class MedicationViewModel: ObservableObject {
                 medications.append(saved)
                 await sincronizarRecordatorios(de: saved.recipientID)
             }
+            await SincronizadorWidget.actualizarSiEsLaMisma(saved.recipientID)
             return nil
         } catch {
             return "No se pudo guardar: \(error.localizedDescription)"
@@ -65,6 +66,7 @@ final class MedicationViewModel: ObservableObject {
             try await service.delete(medication)
             medications.removeAll { $0.id == medication.id }
             await sincronizarRecordatorios(de: medication.recipientID)
+            await SincronizadorWidget.actualizarSiEsLaMisma(medication.recipientID)
             return nil
         } catch {
             return "No se pudo eliminar: \(error.localizedDescription)"

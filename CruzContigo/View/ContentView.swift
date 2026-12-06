@@ -43,7 +43,9 @@ struct ContentView: View {
             }
         }
         .onOpenURL { url in
-            if let codigo = CodigoInvitacion.desdeEnlace(url) {
+            if let enlace = EnlaceWidget(url: url) {
+                EnlacesWidget.compartidos.abrir(enlace)
+            } else if let codigo = CodigoInvitacion.desdeEnlace(url) {
                 enlaceInvitacion = EnlaceInvitacion(codigo: codigo)
             }
         }
