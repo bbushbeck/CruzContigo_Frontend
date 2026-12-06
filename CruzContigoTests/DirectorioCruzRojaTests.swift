@@ -42,6 +42,12 @@ struct DirectorioCruzRojaTests {
         #expect(validada.titulo == "Información validada")
     }
 
+    @Test("El directorio y los avisos de Cruz Roja ya no están pendientes")
+    func modulosDisponibles() {
+        #expect(Modulo.ayuda.disponible)
+        #expect(Modulo.comunidad.disponible)
+    }
+
     @Test("La línea de urgencias es la misma del botón de emergencia")
     func urgencias() {
         #expect(DirectorioCruzRoja.urgencias.filter(\.isNumber) == "8114771477")
