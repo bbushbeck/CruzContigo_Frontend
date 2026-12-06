@@ -12,8 +12,20 @@ final class AuthViewModel {
     private(set) var estaAutenticado: Bool
 
     var esperandoCodigo: Bool { challengeId != nil }
-    var puedeSolicitarCodigo: Bool { telefono.filter(\.isNumber).count >= 10 && !cargando }
-    var puedeVerificar: Bool { codigo.count == 6 && !cargando }
+    var puedeSolicitarCodigo: Bool { telefono.filter(\.isNumber).count >= 10 && !cargando && !bloqueado }
+    var puedeVerificar: Bool { codigo.count == 6 && !cargando && !bloqueado }
+
+    /// HU-01 / RNF-02: tras 5 intentos fallidos se bloquea temporalmente
+    /// la verificación y el reenvío de códigos.
+    private static let maxIntentos = 5
+    private static let duracionBloqueo: TimeInterval = 5 * 60
+    private var intentosFallidos = 0
+    private(set) var bloqueoHasta: Date?
+
+    var bloqueado: Bool {
+        guard let bloqueoHasta else { return false }
+        return bloqueoHasta > .now
+    }
 
     private let service: AuthService
     private let tokens: AuthTokenStore
@@ -30,6 +42,8 @@ final class AuthViewModel {
             let response = try await service.solicitarCodigo(telefono: telefonoParaEnvio())
             challengeId = response.challengeId
             codigo = ""
+            // Un código nuevo reinicia la ventana de intentos del código anterior.
+            intentosFallidos = 0
         }
     }
 
@@ -41,12 +55,25 @@ final class AuthViewModel {
             estaAutenticado = true
             codigo = ""
         }
+        if estaAutenticado {
+            intentosFallidos = 0
+            bloqueoHasta = nil
+        } else if mensajeError != nil {
+            intentosFallidos += 1
+            if intentosFallidos >= Self.maxIntentos {
+                bloqueoHasta = Date().addingTimeInterval(Self.duracionBloqueo)
+                intentosFallidos = 0
+                mensajeError = "Demasiados intentos fallidos. Vuelve a intentarlo en 5 minutos."
+            }
+        }
     }
 
     func cambiarNumero() {
         challengeId = nil
         codigo = ""
         mensajeError = nil
+        intentosFallidos = 0
+        bloqueoHasta = nil
     }
 
     func cerrarSesion() async {
