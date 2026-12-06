@@ -15,11 +15,22 @@ struct EmergenciaSheet: View {
     /// Copias guardadas para cuando la lista de familiares no cargó (por ejemplo, sin red).
     @State private var guardadas: [FichaEmergencia] = []
     @State private var fichaGuardada: FichaEmergencia?
+    @State private var avisoRed: AvisoEnviado?
+    @State private var ultimaLlamada: Llamada?
+    @AppStorage("compartirUbicacionAyuda") private var compartirUbicacion = false
 
     struct Llamada: Identifiable {
         let id = UUID()
         let pregunta: String
         let numero: String
+        var destino: DestinoAlerta = .contacto
+        var detalle: String? = nil
+    }
+
+    enum AvisoEnviado: Equatable {
+        case enviando
+        case enviado(Int)
+        case fallo(String)
     }
 
     private var contactosDePersona: [ContactoEmergencia] {
@@ -53,8 +64,28 @@ struct EmergenciaSheet: View {
                         .foregroundColor(.textoSuave)
                 }
 
+                if persona != nil {
+                    Toggle(isOn: $compartirUbicacion) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Compartir mi ubicación con mi red")
+                                .font(.app(.subheadline).weight(.semibold))
+                            Text("Al confirmar una llamada avisamos a tu red de cuidado.")
+                                .font(.app(.caption))
+                                .foregroundColor(.textoSuave)
+                        }
+                    }
+                    .tint(.brandRed)
+                    .onChange(of: compartirUbicacion) { _, activo in
+                        if activo { Task { await UbicacionActual.solicitarPermiso() } }
+                    }
+                }
+
+                if let avisoRed {
+                    estadoAviso(avisoRed)
+                }
+
                 Button {
-                    llamadaPendiente = Llamada(pregunta: "¿Llamar al 911?", numero: "911")
+                    llamadaPendiente = Llamada(pregunta: "¿Llamar al 911?", numero: "911", destino: .emergencias)
                 } label: {
                     HStack(spacing: 14) {
                         Image(systemName: "phone.fill")
@@ -81,7 +112,7 @@ struct EmergenciaSheet: View {
                     titulo: "Llamar a Cruz Roja",
                     subtitulo: "(81) 1477 1477 · Ambulancias en Monterrey, N.L."
                 ) {
-                    llamadaPendiente = Llamada(pregunta: "¿Llamar a Cruz Roja al (81) 1477 1477?", numero: "8114771477")
+                    llamadaPendiente = Llamada(pregunta: "¿Llamar a Cruz Roja al (81) 1477 1477?", numero: "8114771477", destino: .cruzRoja)
                 }
 
                 if let persona, let telefono = persona.telefono {
@@ -90,7 +121,7 @@ struct EmergenciaSheet: View {
                         titulo: "Llamar a \(persona.nombre)",
                         subtitulo: formatear(telefono)
                     ) {
-                        llamadaPendiente = Llamada(pregunta: "¿Llamar a \(persona.nombre)?", numero: telefono)
+                        llamadaPendiente = Llamada(pregunta: "¿Llamar a \(persona.nombre)?", numero: telefono, destino: .persona)
                     }
                 }
 
@@ -101,7 +132,7 @@ struct EmergenciaSheet: View {
                         titulo: "Llamar a \(contacto.nombre)",
                         subtitulo: contacto.detalle + " · " + formatear(contacto.telefono)
                     ) {
-                        llamadaPendiente = Llamada(pregunta: "¿Llamar a \(contacto.nombre)?", numero: contacto.telefono)
+                        llamadaPendiente = Llamada(pregunta: "¿Llamar a \(contacto.nombre)?", numero: contacto.telefono, destino: .contacto, detalle: contacto.nombre)
                     }
                 }
 
@@ -151,6 +182,7 @@ struct EmergenciaSheet: View {
             presenting: llamadaPendiente
         ) { llamada in
             Button("Llamar ahora") {
+                avisarRed(llamada)
                 if let url = URL(string: "tel://\(llamada.numero)") {
                     openURL(url)
                 }
@@ -158,6 +190,55 @@ struct EmergenciaSheet: View {
             Button("Cancelar", role: .cancel) {}
         }
         .vibracion(.warning, trigger: llamadaPendiente?.id)
+    }
+
+    private func avisarRed(_ llamada: Llamada) {
+        guard let persona else { return }
+        ultimaLlamada = llamada
+        avisoRed = .enviando
+        let compartir = compartirUbicacion
+        Task {
+            let ubicacion = compartir ? await UbicacionActual.obtener() : nil
+            do {
+                let enviada = try await AlertasAyudaService().enviar(
+                    DatosAlerta(destino: llamada.destino, detalle: llamada.detalle, ubicacion: ubicacion),
+                    familiarID: persona.id
+                )
+                avisoRed = .enviado(enviada.notificados)
+            } catch {
+                avisoRed = .fallo(error.localizedDescription)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func estadoAviso(_ estado: AvisoEnviado) -> some View {
+        switch estado {
+        case .enviando:
+            Label("Avisando a tu red de cuidado…", systemImage: "antenna.radiowaves.left.and.right")
+                .font(.app(.subheadline))
+                .foregroundColor(.textoSuave)
+        case .enviado(let notificados):
+            Label(
+                notificados == 0
+                    ? "Solicitud registrada. Aún no hay más personas en tu red."
+                    : "Avisamos a \(notificados == 1 ? "1 persona" : "\(notificados) personas") de tu red.",
+                systemImage: "checkmark.circle.fill"
+            )
+            .font(.app(.subheadline).weight(.semibold))
+            .foregroundColor(.green)
+        case .fallo(let mensaje):
+            VStack(alignment: .leading, spacing: 8) {
+                Label("No se pudo avisar a tu red: \(mensaje)", systemImage: "exclamationmark.triangle.fill")
+                    .font(.app(.subheadline).weight(.semibold))
+                    .foregroundColor(.brandRed)
+                if let ultimaLlamada {
+                    Button("Reintentar aviso") { avisarRed(ultimaLlamada) }
+                        .font(.app(.subheadline).weight(.bold))
+                        .frame(minHeight: 44)
+                }
+            }
+        }
     }
 
     private func opcion(icono: String, titulo: String, subtitulo: String, accion: @escaping () -> Void) -> some View {
