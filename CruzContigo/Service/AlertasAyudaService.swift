@@ -8,11 +8,11 @@ struct AlertasAyudaService {
         return try await cliente().post(ruta(familiarID), cuerpo: DatosAlerta(canal: canal))
     }
 
-    private func ruta(_ familiarID: UUID) -> String {
+    fileprivate func ruta(_ familiarID: UUID) -> String {
         "familiares/\(familiarID.uuidString)/alertas"
     }
 
-    private func cliente() throws -> APIClient {
+    fileprivate func cliente() throws -> APIClient {
         guard let url = AppConfig.apiBaseURL else {
             throw APIError.servidor("Configura CRUZ_API_URL para conectar con la API.")
         }
@@ -20,5 +20,17 @@ struct AlertasAyudaService {
             throw APIError.servidor("Inicia sesión para avisar a tu red.")
         }
         return APIClient(baseURL: url, token: token)
+    }
+}
+
+private struct SinCuerpo: Encodable {}
+
+extension AlertasAyudaService {
+    func listar(familiarID: UUID) async throws -> [AlertaAyuda] {
+        try await cliente().get(ruta(familiarID))
+    }
+
+    func atender(_ alerta: AlertaAyuda) async throws -> AlertaAyuda {
+        try await cliente().put("\(ruta(alerta.familiarID))/\(alerta.id.uuidString)/atender", cuerpo: SinCuerpo())
     }
 }

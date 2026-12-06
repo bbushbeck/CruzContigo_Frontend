@@ -30,3 +30,17 @@ struct AlertasAyudaTests {
         #expect(try APIClient.decoder.decode(AvisoRed.self, from: json).tipo == .alertaAyuda)
     }
 }
+
+@MainActor
+struct HistorialAlertasTests {
+    @Test("El historial está en el perfil y el aviso de ayuda lleva a él")
+    func modulo() {
+        var familiar = Familiar(nombre: "Rosa", apellidos: "López", fechaNacimiento: Date(), parentesco: .madre, tipoCuidado: .adultoMayor)
+        familiar.rol = "temporal"
+        #expect(familiar.modulosVisibles.contains(.alertas))
+        familiar.rol = "profesional"
+        #expect(!familiar.modulosVisibles.contains(.alertas))
+        #expect(TipoAviso.alertaAyuda.modulo == .alertas)
+        #expect(Modulo.alertas.esPorFamiliar)
+    }
+}

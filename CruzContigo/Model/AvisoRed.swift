@@ -21,7 +21,7 @@ enum TipoAviso: String, Decodable {
     var modulo: Modulo {
         switch self {
         case .tomaSinRegistrar: .medicamentos
-        case .alertaAyuda: .emergencia
+        case .alertaAyuda: .alertas
         case .otro: .recordatorios
         }
     }

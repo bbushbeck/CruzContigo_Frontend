@@ -16,6 +16,15 @@ enum CanalAlerta: String, Codable {
 
 enum EstadoAlerta: String, Codable {
     case enviada, atendida, cancelada, fallida
+
+    var titulo: String {
+        switch self {
+        case .enviada: "Sin atender"
+        case .atendida: "Atendida"
+        case .cancelada: "Cancelada"
+        case .fallida: "No se pudo enviar"
+        }
+    }
 }
 
 struct AlertaAyuda: Decodable, Identifiable, Hashable {
