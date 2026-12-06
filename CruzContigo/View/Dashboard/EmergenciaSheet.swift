@@ -197,14 +197,9 @@ struct EmergenciaSheet: View {
                 .font(.app(.subheadline))
                 .foregroundColor(.textoSuave)
         case .enviado(let notificados):
-            Label(
-                notificados == 0
-                    ? "Solicitud registrada. Aún no hay más personas en tu red."
-                    : "Avisamos a \(notificados == 1 ? "1 persona" : "\(notificados) personas") de tu red.",
-                systemImage: "checkmark.circle.fill"
-            )
-            .font(.app(.subheadline).weight(.semibold))
-            .foregroundColor(.green)
+            Label(textoAvisados(notificados), systemImage: "checkmark.circle.fill")
+                .font(.app(.subheadline).weight(.semibold))
+                .foregroundColor(.green)
         case .fallo(let mensaje):
             VStack(alignment: .leading, spacing: 8) {
                 Label("No se pudo avisar a tu red: \(mensaje)", systemImage: "exclamationmark.triangle.fill")
@@ -218,6 +213,12 @@ struct EmergenciaSheet: View {
                 }
             }
         }
+    }
+
+    private func textoAvisados(_ notificados: Int) -> String {
+        if notificados == 0 { return "Solicitud registrada. Aún no hay más personas en tu red." }
+        let personas = notificados == 1 ? "1 persona" : "\(notificados) personas"
+        return "Avisamos a \(personas) de tu red."
     }
 
     private func opcion(icono: String, titulo: String, subtitulo: String, accion: @escaping () -> Void) -> some View {
