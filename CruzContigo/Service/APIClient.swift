@@ -58,6 +58,7 @@ struct APIClient {
     let baseURL: URL
     var session: URLSession = .shared
     var token: String? = nil
+    var pasiva = false
 
     static let encoder: JSONEncoder = {
         let e = JSONEncoder()
@@ -121,6 +122,9 @@ struct APIClient {
         request.httpMethod = metodo
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(Self.dispositivo, forHTTPHeaderField: "X-Dispositivo")
+        if pasiva {
+            request.setValue("pasiva", forHTTPHeaderField: "X-Actividad")
+        }
         if let token = token ?? AuthTokenStore.shared.cargar() {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }

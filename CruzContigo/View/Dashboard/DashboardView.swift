@@ -21,6 +21,7 @@ struct DashboardView: View {
         rolUsuario == UserRole.recibeCuidados.rawValue
     }
     @State private var mostrarEmergencia = false
+    @State private var avisos = AvisosRed.compartidos
     @Environment(\.openURL) private var abrirURL
 
     private var seleccionada: Familiar? {
@@ -39,6 +40,9 @@ struct DashboardView: View {
                     }
                     Button { mostrarEmergencia = true } label: { EmergenciaCard() }
                         .buttonStyle(.plain)
+                    if !avisos.avisos.isEmpty {
+                        seccionAvisos
+                    }
                     if let seleccionada {
                         seccionAccesos(seleccionada)
                         if preferencias.lecturaFacil {
@@ -311,6 +315,40 @@ struct DashboardView: View {
                         .buttonStyle(.plain)
                     }
                 }
+            }
+        }
+    }
+
+    private var seccionAvisos: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Avisos de tu red")
+                .font(.app(.title3).weight(.bold))
+                .accessibilityAddTraits(.isHeader)
+            ForEach(avisos.avisos.prefix(5)) { aviso in
+                NavigationLink(value: Ruta.modulo(aviso.tipo.modulo, familiarID: aviso.familiarID)) {
+                    HStack(alignment: .top, spacing: 14) {
+                        Image(systemName: aviso.tipo.icono)
+                            .icono(.mediano)
+                            .foregroundColor(.brandRed)
+                            .frame(width: 44)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(aviso.titulo)
+                                .font(.app(.headline))
+                                .foregroundColor(.primary)
+                            Text(aviso.mensaje)
+                                .font(.app(.subheadline))
+                                .foregroundColor(.textoSuave)
+                                .multilineTextAlignment(.leading)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").accessibilityHidden(true)
+                    }
+                    .padding(16)
+                    .tarjetaBorde()
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
             }
         }
     }

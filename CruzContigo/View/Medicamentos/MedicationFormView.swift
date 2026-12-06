@@ -62,6 +62,10 @@ struct MedicationFormView: View {
                         Label("Agregar horario", systemImage: "plus.circle.fill")
                     }
                 }
+                if !draft.horarios.isEmpty {
+                    Stepper("Avisar a la red si no se registra en \(draft.margenAviso) min",
+                            value: $draft.margenAviso, in: 5...720, step: 5)
+                }
                 Text("Cada horario genera un recordatorio diario en los teléfonos de la red de cuidado. Desliza a la izquierda para quitar uno.")
                     .font(.app(.footnote)).foregroundStyle(Color.textoSuave)
             }

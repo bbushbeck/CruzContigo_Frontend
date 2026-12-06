@@ -15,6 +15,7 @@ struct MedicationDraft: Equatable {
     var indication = ""
     var stock = ""
     var refillThresholdDays = 5
+    var margenAviso = 30
 
     init() {}
 
@@ -34,6 +35,7 @@ struct MedicationDraft: Equatable {
         indication = medication.indication ?? ""
         stock = medication.stock ?? ""
         refillThresholdDays = medication.refillThresholdDays
+        margenAviso = medication.missedMarginMinutes ?? 30
     }
 
     var isValid: Bool {
@@ -61,7 +63,8 @@ struct MedicationDraft: Equatable {
             endDate: hasEndDate ? MedicationDay.string(from: endDate) : nil,
             indication: Self.optionalText(indication),
             stock: Self.optionalText(stock) == nil ? nil : Self.decimalText(stock),
-            refillThresholdDays: refillThresholdDays
+            refillThresholdDays: refillThresholdDays,
+            missedMarginMinutes: margenAviso
         )
     }
 

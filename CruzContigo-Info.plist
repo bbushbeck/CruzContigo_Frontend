@@ -6,6 +6,14 @@
 	<string>$(CRUZ_API_URL)</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>CruzContigo usa Face ID para proteger el acceso a tu información de cuidado.</string>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.bushbeck.CruzContigo.avisos</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

@@ -26,6 +26,7 @@ struct MainTabView: View {
     @State private var destinoFrida: Ruta?
     @State private var solicitudFrida: SolicitudDeFrida?
     @State private var solicitudes = SolicitudesDeFrida.compartidas
+    @State private var avisos = AvisosRed.compartidos
 
     init() {
         let apariencia = UITabBarAppearance()
@@ -59,6 +60,16 @@ struct MainTabView: View {
             }
         }
         .tint(.brandRed)
+        .task(id: scenePhase) {
+            guard scenePhase == .active else {
+                if scenePhase == .background { AvisosRed.programarRevision() }
+                return
+            }
+            while !Task.isCancelled {
+                await avisos.actualizar()
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
         .onChange(of: solicitudEnPrimerPlano, initial: true) { _, pendiente in
             guard pendiente != nil, let solicitud = solicitudes.tomarSolicitud() else { return }
             pestana = .inicio

@@ -29,6 +29,7 @@ struct Medication: Identifiable, Codable, Equatable {
     var indication: String? = nil
     var stock: String? = nil
     var refillThresholdDays: Int = 5
+    var missedMarginMinutes: Int? = nil
 
     var status: MedicationStatus {
         if let endDate, endDate < MedicationDay.string(from: .now) { return .discontinued }

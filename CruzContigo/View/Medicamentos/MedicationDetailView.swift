@@ -10,8 +10,10 @@ struct MedicationDetailView: View {
     @State private var deleteError: String?
     /// HU-18: historial de tomas del medicamento.
     @State private var tomas: [Toma] = []
+    @State private var tomasDeHoy: [TomaDelDia] = []
     @State private var registrandoToma = false
     @State private var errorToma: String?
+    @State private var errorCarga: String?
     @Environment(\.dismiss) private var dismiss
 
     private let servicioTomas = TomaService()
@@ -44,20 +46,30 @@ struct MedicationDetailView: View {
                         LabeledContent("Umbral de resurtido", value: "\(medication.refillThresholdDays) días")
                     }
                     // HU-18: marcar la toma como tomada, omitida o pospuesta.
-                    Section("Registrar toma") {
-                        HStack(spacing: 8) {
-                            ForEach(EstadoToma.allCases) { estado in
-                                Button(estado.titulo) {
-                                    Task { await registrar(estado, medication: medication) }
-                                }
-                                .buttonStyle(.bordered)
-                                .tint(colorEstado(estado))
-                                .disabled(registrandoToma)
-                            }
+                    if medication.horarios.isEmpty {
+                        Section("Registrar toma") {
+                            botonesToma(medication: medication, programadaPara: nil, sinPosponer: false)
                         }
-                        .frame(maxWidth: .infinity)
+                    } else {
+                        Section {
+                            if tomasDeHoy.isEmpty {
+                                Text("No hay tomas programadas para hoy")
+                                    .foregroundStyle(Color.textoSuave)
+                            }
+                            ForEach(tomasDeHoy) { toma in
+                                filaTomaDelDia(toma, medication: medication)
+                            }
+                        } header: {
+                            Text("Tomas de hoy")
+                        } footer: {
+                            Text("Toda la red ve estos registros. Si una toma no se registra en \(medication.missedMarginMinutes ?? 30) minutos, se avisa a los demás.")
+                        }
                     }
                     Section("Historial de tomas") {
+                        if let errorCarga {
+                            Text(errorCarga)
+                                .foregroundStyle(Color.textoSuave)
+                        }
                         if tomas.isEmpty {
                             Text("Sin tomas registradas")
                                 .foregroundStyle(Color.textoSuave)
@@ -90,7 +102,14 @@ struct MedicationDetailView: View {
                     Button("Editar") { showingEdit = true }
                         .disabled(isDeleting)
                 }
-                .task { await cargarHistorial(medication: medication) }
+                .task(id: medication.id) {
+                    await cargarHistorial(medication: medication)
+                    while !Task.isCancelled {
+                        try? await Task.sleep(for: .seconds(30))
+                        guard !Task.isCancelled else { return }
+                        await cargarHistorial(medication: medication, pasiva: true)
+                    }
+                }
                 .refreshable { await cargarHistorial(medication: medication) }
                 .sheet(isPresented: $showingEdit) {
                     NavigationStack {
@@ -129,28 +148,79 @@ struct MedicationDetailView: View {
         }
     }
 
-    private func registrar(_ estado: EstadoToma, medication: Medication) async {
+    private func botonesToma(medication: Medication, programadaPara: Date?, sinPosponer: Bool) -> some View {
+        HStack(spacing: 8) {
+            ForEach(EstadoToma.allCases.filter { !(sinPosponer && $0 == .pospuesta) }) { estado in
+                Button(estado.titulo) {
+                    Task { await registrar(estado, medication: medication, programadaPara: programadaPara) }
+                }
+                .buttonStyle(.bordered)
+                .tint(colorEstado(estado))
+                .disabled(registrandoToma)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func filaTomaDelDia(_ toma: TomaDelDia, medication: Medication) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(toma.hora)
+                    .font(.app(.headline))
+                Spacer()
+                Label(toma.estado.titulo, systemImage: toma.estado.icono)
+                    .foregroundStyle(colorAgenda(toma.estado))
+            }
+            if let detalle = toma.detalle {
+                Text(detalle)
+                    .font(.app(.caption))
+                    .foregroundStyle(Color.textoSuave)
+            }
+            if !toma.estado.registrada {
+                botonesToma(medication: medication, programadaPara: toma.programadaPara, sinPosponer: toma.estado == .pospuesta)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func registrar(_ estado: EstadoToma, medication: Medication, programadaPara: Date?) async {
         guard !registrandoToma else { return }
         registrandoToma = true
         defer { registrandoToma = false }
         do {
-            let toma = try await servicioTomas.registrar(
+            _ = try await servicioTomas.registrar(
                 familiarID: medication.recipientID, medicamentoID: medication.id,
-                datos: DatosToma(estado: estado)
+                datos: DatosToma(estado: estado, programadaPara: programadaPara)
             )
-            tomas.insert(toma, at: 0)
         } catch {
             errorToma = error.localizedDescription
         }
+        await cargarHistorial(medication: medication)
+        await AvisosRed.compartidos.actualizar()
     }
 
-    private func cargarHistorial(medication: Medication) async {
+    private func cargarHistorial(medication: Medication, pasiva: Bool = false) async {
         do {
             tomas = try await servicioTomas.historial(
-                familiarID: medication.recipientID, medicamentoID: medication.id
+                familiarID: medication.recipientID, medicamentoID: medication.id, pasiva: pasiva
             )
+            if !medication.horarios.isEmpty {
+                tomasDeHoy = try await servicioTomas.hoy(
+                    familiarID: medication.recipientID, medicamentoID: medication.id, pasiva: pasiva
+                )
+            }
+            errorCarga = nil
         } catch {
-            errorToma = error.localizedDescription
+            errorCarga = "No se pudieron actualizar las tomas: \(error.localizedDescription)"
+        }
+    }
+
+    private func colorAgenda(_ estado: EstadoAgenda) -> Color {
+        switch estado {
+        case .tomada: .green
+        case .omitida, .sinRegistrar: .red
+        case .pospuesta: .orange
+        case .pendiente: Color.textoSuave
         }
     }
 
