@@ -112,7 +112,8 @@ struct Familiar: Codable, Identifiable, Hashable {
         if esProfesional { return [.fichaMedica] }
         if esTemporal {
             let ficha: [Modulo] = permisoFicha == true ? [.fichaMedica, .emergencia] : []
-            return ficha + [.recordatorios, .citas, .diario]
+            let citas: [Modulo] = permisoFicha == true ? [.citas] : []
+            return ficha + [.tareas, .recordatorios] + citas + [.diario]
         }
         return Modulo.delPerfil
     }
