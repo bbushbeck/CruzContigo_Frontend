@@ -5,5 +5,6 @@ import WidgetKit
 struct CruzContigoWidgetBundle: WidgetBundle {
     var body: some Widget {
         MedicamentosWidget()
+        AccesosWidget()
     }
 }
