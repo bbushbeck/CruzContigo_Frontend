@@ -49,13 +49,20 @@ struct MedicationFormView: View {
                 Text("Los tratamientos cuya fecha de fin ya pasó aparecen en Anteriores.")
                     .font(.app(.footnote)).foregroundStyle(Color.textoSuave)
             }
-            Section("Horario de la toma") {
-                Toggle("Tiene horario", isOn: $draft.hasScheduleTime)
-                if draft.hasScheduleTime {
-                    DatePicker("Hora de la toma", selection: $draft.scheduleTime,
+            Section("Horarios de las tomas") {
+                ForEach($draft.horarios) { $horario in
+                    DatePicker("Hora de la toma", selection: $horario.hora,
                                displayedComponents: .hourAndMinute)
                 }
-                Text("El horario se guarda como HH:mm en hora local.")
+                .onDelete { draft.horarios.remove(atOffsets: $0) }
+                if draft.horarios.count < MedicationDraft.maximoHorarios {
+                    Button {
+                        draft.agregarHorario()
+                    } label: {
+                        Label("Agregar horario", systemImage: "plus.circle.fill")
+                    }
+                }
+                Text("Cada horario genera un recordatorio diario en los teléfonos de la red de cuidado. Desliza a la izquierda para quitar uno.")
                     .font(.app(.footnote)).foregroundStyle(Color.textoSuave)
             }
             Section("Información adicional") {

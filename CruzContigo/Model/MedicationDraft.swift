@@ -8,8 +8,7 @@ struct MedicationDraft: Equatable {
     var dose = ""
     var unit = ""
     var frequency = ""
-    var hasScheduleTime = false
-    var scheduleTime: Date = Calendar.current.date(from: DateComponents(hour: 8, minute: 0)) ?? .now
+    var horarios: [HorarioToma] = []
     var startDate = Calendar.current.startOfDay(for: .now)
     var hasEndDate = false
     var endDate = Calendar.current.startOfDay(for: .now)
@@ -25,12 +24,9 @@ struct MedicationDraft: Equatable {
         dose = medication.dose
         unit = medication.unit ?? ""
         frequency = medication.frequency ?? ""
-        if let horario = medication.scheduleTime,
-           let fecha = Self.formateadorHora.date(from: horario) {
-            hasScheduleTime = true
-            scheduleTime = fecha
-        } else {
-            hasScheduleTime = false
+        let textos = medication.scheduleTimes.flatMap { $0.isEmpty ? nil : $0 } ?? medication.scheduleTime.map { [$0] } ?? []
+        horarios = textos.compactMap { texto in
+            Self.formateadorHora.date(from: texto).map { HorarioToma(hora: $0) }
         }
         startDate = MedicationDay.date(from: medication.startDate) ?? startDate
         hasEndDate = medication.endDate != nil
@@ -58,7 +54,9 @@ struct MedicationDraft: Equatable {
             dose: Self.decimalText(dose),
             unit: Self.optionalText(unit),
             frequency: Self.optionalText(frequency),
-            scheduleTime: hasScheduleTime ? Self.formateadorHora.string(from: scheduleTime) : nil,
+            scheduleTime: horariosTexto.first,
+            scheduleTimes: horariosTexto,
+            timeZone: TimeZone.current.identifier,
             startDate: MedicationDay.string(from: startDate),
             endDate: hasEndDate ? MedicationDay.string(from: endDate) : nil,
             indication: Self.optionalText(indication),
@@ -66,6 +64,19 @@ struct MedicationDraft: Equatable {
             refillThresholdDays: refillThresholdDays
         )
     }
+
+    var horariosTexto: [String] {
+        Array(Set(horarios.map { Self.formateadorHora.string(from: $0.hora) })).sorted()
+    }
+
+    mutating func agregarHorario() {
+        guard horarios.count < Self.maximoHorarios else { return }
+        let siguiente = horarios.last.map { $0.hora.addingTimeInterval(8 * 3600) }
+            ?? Calendar.current.date(from: DateComponents(hour: 8, minute: 0)) ?? .now
+        horarios.append(HorarioToma(hora: siguiente))
+    }
+
+    static let maximoHorarios = 12
 
     private static func optionalText(_ value: String) -> String? {
         let value = value.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -90,4 +101,9 @@ struct MedicationDraft: Equatable {
               let number = Decimal(string: normalized, locale: Locale(identifier: "en_US_POSIX")) else { return false }
         return positive ? number > 0 : number >= 0
     }
+}
+
+nonisolated struct HorarioToma: Identifiable, Equatable {
+    var id = UUID()
+    var hora: Date
 }
