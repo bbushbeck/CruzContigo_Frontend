@@ -32,3 +32,46 @@ struct DatosToma: Encodable {
     let estado: EstadoToma
     var programadaPara: Date? = nil
 }
+
+enum EstadoAgenda: String, Decodable {
+    case tomada, omitida, pospuesta, pendiente
+    case sinRegistrar = "sin_registrar"
+
+    var titulo: String {
+        switch self {
+        case .tomada: "Tomada"
+        case .omitida: "Omitida"
+        case .pospuesta: "Pospuesta"
+        case .pendiente: "Pendiente"
+        case .sinRegistrar: "Sin registrar"
+        }
+    }
+
+    var icono: String {
+        switch self {
+        case .tomada: "checkmark.circle.fill"
+        case .omitida: "xmark.circle.fill"
+        case .pospuesta: "clock.fill"
+        case .pendiente: "circle"
+        case .sinRegistrar: "exclamationmark.circle.fill"
+        }
+    }
+
+    var registrada: Bool { self == .tomada || self == .omitida }
+}
+
+struct TomaDelDia: Decodable, Identifiable {
+    let programadaPara: Date
+    let hora: String
+    let estado: EstadoAgenda
+    let autor: String?
+    let registradaEn: Date?
+
+    var id: Date { programadaPara }
+
+    var detalle: String? {
+        guard let autor, let registradaEn else { return nil }
+        let horaRegistro = registradaEn.formatted(.dateTime.hour().minute().locale(Locale(identifier: "es_MX")))
+        return "\(estado.titulo) por \(autor) · \(horaRegistro)"
+    }
+}

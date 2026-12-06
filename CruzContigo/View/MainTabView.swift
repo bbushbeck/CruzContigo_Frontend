@@ -65,6 +65,13 @@ struct MainTabView: View {
             if solicitud.pregunta != nil { solicitudFrida = solicitud }
             mostrarFrida = true
         }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            while !Task.isCancelled {
+                await AvisosRed.compartidos.actualizar()
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
         .sheet(isPresented: $mostrarFrida, onDismiss: navegarDesdeFrida) {
             FridaView(familiarSeleccionado: familiarSeleccionado, solicitud: $solicitudFrida) { destino in
                 destinoFrida = destino
