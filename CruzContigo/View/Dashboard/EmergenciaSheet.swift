@@ -54,15 +54,15 @@ struct EmergenciaSheet: View {
                 }
 
                 Button {
-                    llamadaPendiente = Llamada(pregunta: "¿Llamar a Cruz Roja (065)?", numero: "065")
+                    llamadaPendiente = Llamada(pregunta: "¿Llamar al 911?", numero: "911")
                 } label: {
                     HStack(spacing: 14) {
                         Image(systemName: "phone.fill")
                             .icono(.grande)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Llamar a Cruz Roja")
+                            Text("Llamar al 911")
                                 .font(.app(.title3).weight(.bold))
-                            Text("065 · Ambulancias en Monterrey, N.L.")
+                            Text("Emergencias: policía, ambulancia y bomberos")
                                 .font(.app(.subheadline))
                                 .opacity(0.9)
                         }
@@ -75,6 +75,14 @@ struct EmergenciaSheet: View {
                     .background(RoundedRectangle(cornerRadius: 20).fill(Color.rojoSolido))
                 }
                 .accessibilityHint("Pide confirmación y abre el marcador del teléfono")
+
+                opcion(
+                    icono: "cross.circle.fill",
+                    titulo: "Llamar a Cruz Roja",
+                    subtitulo: "065 · Ambulancias en Monterrey, N.L."
+                ) {
+                    llamadaPendiente = Llamada(pregunta: "¿Llamar a Cruz Roja (065)?", numero: "065")
+                }
 
                 if let persona, let telefono = persona.telefono {
                     opcion(
