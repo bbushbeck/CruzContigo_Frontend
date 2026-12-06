@@ -17,6 +17,7 @@ struct FichaMedicaView: View {
     @State private var editando = false
     @State private var mostrandoDocumentos = false
     @State private var gestionandoAccesos = false
+    @State private var viendoBitacora = false
     @State private var detallesAbiertos = false
 
     init(familiarID: UUID) {
@@ -72,6 +73,9 @@ struct FichaMedicaView: View {
         .sheet(isPresented: $gestionandoAccesos) {
             AccesosFichaView(familiarID: familiarID, nombre: familiar?.nombre ?? "")
         }
+        .sheet(isPresented: $viendoBitacora) {
+            BitacoraFichaView(familiarID: familiarID, nombre: familiar?.nombre ?? "")
+        }
     }
 
     private var puedeEditar: Bool { familiar?.puedeEditar == true }
@@ -94,6 +98,11 @@ struct FichaMedicaView: View {
                         gestionandoAccesos = true
                     } label: {
                         Label("Quién puede verla", systemImage: "person.badge.key.fill")
+                    }
+                    Button {
+                        viendoBitacora = true
+                    } label: {
+                        Label("Bitácora de consultas", systemImage: "list.bullet.clipboard.fill")
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle")

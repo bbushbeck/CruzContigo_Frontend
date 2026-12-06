@@ -25,6 +25,9 @@ struct AccesosFichaTests {
 
         func consentimientos(familiarID: UUID) async throws -> [RegistroConsentimiento] { [] }
 
+        var registros: [RegistroBitacora] = []
+        func bitacora(familiarID: UUID) async throws -> [RegistroBitacora] { registros }
+
         func estadoQR(familiarID: UUID) async throws -> EstadoQR {
             EstadoQR(consentido: false, fecha: nil, versionAviso: AvisoPrivacidad.version)
         }
@@ -43,6 +46,47 @@ struct AccesosFichaTests {
         var familiar = Familiar(nombre: "Rosa", apellidos: "López", fechaNacimiento: Date(), parentesco: .madre, tipoCuidado: .adultoMayor)
         familiar.rol = rol
         return familiar
+    }
+
+    @Test("La bitácora decodifica la respuesta del servidor y describe cada movimiento")
+    func bitacoraDecodifica() throws {
+        let json = """
+        [{"id":"\(UUID().uuidString)","accion":"editar_ficha","rol":"cocuidador","fecha":"2026-12-05T18:30:00Z",
+          "usuario":{"nombre":"Ana","telefono":"•••• 1234"},"dispositivo":"iPhone · iOS 26.1","esTuCuenta":false},
+         {"id":"\(UUID().uuidString)","accion":"consultar_ficha","rol":"titular","fecha":"2026-12-05T18:00:00Z",
+          "usuario":{"nombre":"","telefono":"•••• 5678"},"dispositivo":null,"esTuCuenta":true},
+         {"id":"\(UUID().uuidString)","accion":"consultar_ficha","rol":"profesional","fecha":"2026-12-05T17:00:00Z",
+          "usuario":{"nombre":null,"telefono":"•••• 9999"},"dispositivo":"","esTuCuenta":false}]
+        """
+        let registros = try APIClient.decoder.decode([RegistroBitacora].self, from: Data(json.utf8))
+        #expect(registros[0].descripcion == "Ana editó la ficha")
+        #expect(registros[0].esCambio)
+        #expect(registros[0].detalle.hasSuffix("Cocuidador · iPhone · iOS 26.1"))
+        #expect(registros[1].descripcion == "Consultaste la ficha")
+        #expect(registros[1].detalle.hasSuffix("Titular"))
+        #expect(registros[2].descripcion == "•••• 9999 consultó la ficha")
+        #expect(registros[2].detalle.hasSuffix("Profesional de salud"))
+    }
+
+    @Test("La bitácora muestra primero lo más reciente")
+    func bitacoraOrden() async {
+        let repositorio = RepositorioFalso()
+        let persona = RegistroConsentimiento.Persona(nombre: "Ana", telefono: nil)
+        func registro(_ segundos: TimeInterval) -> RegistroBitacora {
+            RegistroBitacora(id: UUID(), accion: "consultar_ficha", rol: .cocuidador,
+                             fecha: Date(timeIntervalSince1970: segundos), usuario: persona,
+                             dispositivo: nil, esTuCuenta: false)
+        }
+        repositorio.registros = [registro(10), registro(30), registro(20)]
+        let viewModel = BitacoraFichaViewModel(familiarID: UUID(), repositorio: repositorio)
+        await viewModel.cargar()
+        #expect(viewModel.estado == .listo)
+        #expect(viewModel.registros.map(\.fecha.timeIntervalSince1970) == [30, 20, 10])
+    }
+
+    @Test("Cada petición dice desde qué dispositivo se hizo")
+    func dispositivoEnPeticiones() {
+        #expect(APIClient.dispositivo.hasPrefix("iPhone · iOS ") || APIClient.dispositivo.hasPrefix("iPad · iOS "))
     }
 
     @Test("Autorizar exige teléfono de 10 dígitos y aceptar el aviso")
