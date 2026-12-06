@@ -91,6 +91,12 @@ struct ModuloDestino: View {
 
         case .accesibilidad:
             AccesibilidadView()
+
+        case .ayuda:
+            DirectorioCruzRojaView()
+
+        case .comunidad:
+            CursosCruzRojaView()
         default:
             ModuloPendienteView(
                 modulo: modulo,

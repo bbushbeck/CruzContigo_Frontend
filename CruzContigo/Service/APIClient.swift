@@ -71,6 +71,15 @@ struct APIClient {
         return d
     }()
 
+    static let dispositivo: String = {
+        var info = utsname()
+        uname(&info)
+        let modelo = withUnsafeBytes(of: &info.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        let tipo = modelo.hasPrefix("iPad") ? "iPad" : "iPhone"
+        return "\(tipo) · iOS \(version.majorVersion).\(version.minorVersion)"
+    }()
+
     func get<T: Decodable>(_ path: String) async throws -> T {
         try await enviar(path, metodo: "GET", cuerpo: Optional<Int>.none)
     }
@@ -111,6 +120,7 @@ struct APIClient {
         var request = URLRequest(url: url)
         request.httpMethod = metodo
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue(Self.dispositivo, forHTTPHeaderField: "X-Dispositivo")
         if let token = token ?? AuthTokenStore.shared.cargar() {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }

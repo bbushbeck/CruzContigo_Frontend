@@ -35,7 +35,7 @@ enum Modulo: String, CaseIterable, Identifiable, Hashable {
         case .diario: "Comida, sueño, ánimo e incidencias"
         case .emergencia: "Resumen disponible sin conexión"
         case .redCuidado: "Invita a otras personas a cuidar contigo"
-        case .comunidad: "Campañas, cursos y comunicados"
+        case .comunidad: "Cursos de primeros auxilios y capacitación"
         case .bienestar: "Cuida también de ti"
         case .ayuda: "Sedes, servicios y enlace oficial de donación"
         case .accesibilidad: "Letra para dislexia, modo oscuro, tamaño y más"
@@ -73,7 +73,7 @@ enum Modulo: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
-    static let disponibles: Set<Modulo> = [.fichaMedica, .medicamentos, .recordatorios, .citas, .diario, .emergencia, .redCuidado, .accesibilidad]
+    static let disponibles: Set<Modulo> = [.fichaMedica, .medicamentos, .recordatorios, .citas, .diario, .emergencia, .redCuidado, .accesibilidad, .comunidad, .ayuda]
 
     var disponible: Bool { Self.disponibles.contains(self) }
 

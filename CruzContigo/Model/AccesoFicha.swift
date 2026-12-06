@@ -130,6 +130,30 @@ struct RegistroConsentimiento: Codable, Identifiable, Hashable {
     }
 }
 
+struct RegistroBitacora: Codable, Identifiable, Hashable {
+    let id: UUID
+    let accion: String
+    let rol: RolAcceso
+    let fecha: Date
+    let usuario: RegistroConsentimiento.Persona
+    let dispositivo: String?
+    let esTuCuenta: Bool
+
+    var esCambio: Bool { accion == "editar_ficha" }
+
+    var descripcion: String {
+        if esTuCuenta { return esCambio ? "Editaste la ficha" : "Consultaste la ficha" }
+        return "\(usuario.visible) \(esCambio ? "editó" : "consultó") la ficha"
+    }
+
+    var detalle: String {
+        [fecha.formatted(date: .abbreviated, time: .shortened), rol.titulo, dispositivo]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+    }
+}
+
 /// HU-19: si la persona titular permite mostrar su ficha de emergencia como código QR.
 struct EstadoQR: Codable, Equatable {
     let consentido: Bool
