@@ -36,7 +36,7 @@ struct FamiliarDetailView: View {
                         perfil(familiar)
                         datos(familiar)
                         modulos(familiar)
-                        if !familiar.esProfesional {
+                        if familiar.rol == nil || familiar.puedeGestionarAccesos {
                             eliminarBoton
                         }
                     }
