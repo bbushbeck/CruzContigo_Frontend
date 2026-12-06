@@ -2,11 +2,21 @@ import Foundation
 import CoreLocation
 import UIKit
 
+private struct SinCuerpo: Encodable {}
+
 struct AlertasAyudaService {
     func enviar(_ datos: DatosAlerta, familiarID: UUID) async throws -> AlertaEnviada {
         let tarea = UIApplication.shared.beginBackgroundTask(withName: "alertaAyuda")
         defer { UIApplication.shared.endBackgroundTask(tarea) }
         return try await cliente().post(ruta(familiarID), cuerpo: datos)
+    }
+
+    func listar(familiarID: UUID) async throws -> [AlertaAyuda] {
+        try await cliente().get(ruta(familiarID))
+    }
+
+    func atender(alertaID: UUID, familiarID: UUID) async throws -> AlertaAyuda {
+        try await cliente().put("\(ruta(familiarID))/\(alertaID.uuidString)/atender", cuerpo: SinCuerpo())
     }
 
     func ruta(_ familiarID: UUID) -> String {
