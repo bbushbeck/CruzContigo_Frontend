@@ -82,6 +82,7 @@ final class AuthViewModel {
         }
         tokens.eliminar()
         FichasEmergenciaGuardadas.eliminarTodas()
+        SincronizadorWidget.borrar()
         estaAutenticado = false
         cambiarNumero()
     }
@@ -90,6 +91,7 @@ final class AuthViewModel {
     func sesionExpiro() {
         tokens.eliminar()
         FichasEmergenciaGuardadas.eliminarTodas()
+        SincronizadorWidget.borrar()
         estaAutenticado = false
         cambiarNumero()
         mensajeError = "La sesión expiró. Vuelve a iniciar sesión."

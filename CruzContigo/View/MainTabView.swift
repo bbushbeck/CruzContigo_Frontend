@@ -26,6 +26,7 @@ struct MainTabView: View {
     @State private var destinoFrida: Ruta?
     @State private var solicitudFrida: SolicitudDeFrida?
     @State private var solicitudes = SolicitudesDeFrida.compartidas
+    @State private var enlaces = EnlacesWidget.compartidos
 
     init() {
         let apariencia = UITabBarAppearance()
@@ -65,6 +66,14 @@ struct MainTabView: View {
             if solicitud.pregunta != nil { solicitudFrida = solicitud }
             mostrarFrida = true
         }
+        .onChange(of: enlaceEnPrimerPlano, initial: true) { _, pendiente in
+            guard pendiente != nil, let enlace = enlaces.tomar() else { return }
+            abrir(enlace)
+        }
+        .task(id: claveWidget) {
+            guard claveWidget != nil else { return }
+            await SincronizadorWidget.actualizar(persona: familiares.familiares.first { $0.id == familiarSeleccionado })
+        }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             while !Task.isCancelled {
@@ -86,6 +95,39 @@ struct MainTabView: View {
 
     private var solicitudEnPrimerPlano: SolicitudDeFrida? {
         scenePhase == .active ? solicitudes.pendiente : nil
+    }
+
+    private var familiaresListos: Bool {
+        familiares.estado != .inicial && familiares.estado != .cargando
+    }
+
+    private var enlaceEnPrimerPlano: EnlaceWidget? {
+        scenePhase == .active && familiaresListos ? enlaces.pendiente : nil
+    }
+
+    private var claveWidget: String? {
+        guard scenePhase == .active, familiares.estado == .listo else { return nil }
+        return familiarSeleccionado?.uuidString ?? ""
+    }
+
+    private func abrir(_ enlace: EnlaceWidget) {
+        pestana = .inicio
+        switch enlace {
+        case .frida:
+            rutaInicio = []
+            mostrarFrida = true
+        case .medicamentos:
+            ir(a: .medicamentos)
+        case .recordatorios:
+            ir(a: .recordatorios)
+        case .emergencia:
+            ir(a: .emergencia)
+        }
+    }
+
+    private func ir(a modulo: Modulo) {
+        mostrarFrida = false
+        rutaInicio = [.modulo(modulo, familiarID: familiarSeleccionado)]
     }
 
     private func navegarDesdeFrida() {
