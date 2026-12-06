@@ -8,6 +8,8 @@ struct MedicationDraft: Equatable {
     var dose = ""
     var unit = ""
     var frequency = ""
+    var hasScheduleTime = false
+    var scheduleTime: Date = Calendar.current.date(from: DateComponents(hour: 8, minute: 0)) ?? .now
     var startDate = Calendar.current.startOfDay(for: .now)
     var hasEndDate = false
     var endDate = Calendar.current.startOfDay(for: .now)
@@ -23,6 +25,13 @@ struct MedicationDraft: Equatable {
         dose = medication.dose
         unit = medication.unit ?? ""
         frequency = medication.frequency ?? ""
+        if let horario = medication.scheduleTime,
+           let fecha = Self.formateadorHora.date(from: horario) {
+            hasScheduleTime = true
+            scheduleTime = fecha
+        } else {
+            hasScheduleTime = false
+        }
         startDate = MedicationDay.date(from: medication.startDate) ?? startDate
         hasEndDate = medication.endDate != nil
         endDate = medication.endDate.flatMap { MedicationDay.date(from: $0) } ?? startDate
@@ -49,6 +58,7 @@ struct MedicationDraft: Equatable {
             dose: Self.decimalText(dose),
             unit: Self.optionalText(unit),
             frequency: Self.optionalText(frequency),
+            scheduleTime: hasScheduleTime ? Self.formateadorHora.string(from: scheduleTime) : nil,
             startDate: MedicationDay.string(from: startDate),
             endDate: hasEndDate ? MedicationDay.string(from: endDate) : nil,
             indication: Self.optionalText(indication),
@@ -61,6 +71,14 @@ struct MedicationDraft: Equatable {
         let value = value.trimmingCharacters(in: .whitespacesAndNewlines)
         return value.isEmpty ? nil : value
     }
+
+    /// HH:mm en 24 h, sin depender del idioma ni del formato regional.
+    static let formateadorHora: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "HH:mm"
+        return formatter
+    }()
 
     private static func decimalText(_ value: String) -> String {
         value.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")

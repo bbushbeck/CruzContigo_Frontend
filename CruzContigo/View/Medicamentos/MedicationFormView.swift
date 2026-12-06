@@ -49,6 +49,15 @@ struct MedicationFormView: View {
                 Text("Los tratamientos cuya fecha de fin ya pasó aparecen en Anteriores.")
                     .font(.app(.footnote)).foregroundStyle(Color.textoSuave)
             }
+            Section("Horario de la toma") {
+                Toggle("Tiene horario", isOn: $draft.hasScheduleTime)
+                if draft.hasScheduleTime {
+                    DatePicker("Hora de la toma", selection: $draft.scheduleTime,
+                               displayedComponents: .hourAndMinute)
+                }
+                Text("El horario se guarda como HH:mm en hora local.")
+                    .font(.app(.footnote)).foregroundStyle(Color.textoSuave)
+            }
             Section("Información adicional") {
                 TextField("Indicación (opcional)", text: $draft.indication, axis: .vertical)
                 TextField("Existencias (opcional)", text: $draft.stock)

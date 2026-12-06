@@ -20,6 +20,8 @@ struct Medication: Identifiable, Codable, Equatable {
     var dose: String
     var unit: String? = nil
     var frequency: String? = nil
+    /// HU-05: horario de la toma en formato HH:mm (hora local).
+    var scheduleTime: String? = nil
     var startDate: String
     var endDate: String? = nil
     var indication: String? = nil
