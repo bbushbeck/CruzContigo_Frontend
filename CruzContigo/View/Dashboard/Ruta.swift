@@ -86,6 +86,26 @@ struct ModuloDestino: View {
                 ModuloPendienteView(modulo: modulo, familiarID: nil)
             }
 
+        case .tareas:
+            if let familiarID {
+                TareasView(
+                    familiarID: familiarID,
+                    nombreFamiliar: store.familiares.first { $0.id == familiarID }?.nombreCompleto ?? "Familiar"
+                )
+            } else {
+                ModuloPendienteView(modulo: modulo, familiarID: nil)
+            }
+
+        case .alertas:
+            if let familiarID {
+                AlertasView(
+                    familiarID: familiarID,
+                    puedeAtender: store.familiares.first { $0.id == familiarID }?.rol != "solo_lectura"
+                )
+            } else {
+                ModuloPendienteView(modulo: modulo, familiarID: nil)
+            }
+
         case .recordatorios:
             RecordatoriosView(familiarID: familiarID)
 

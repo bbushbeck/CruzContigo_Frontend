@@ -10,11 +10,19 @@ final class MedicationViewModel: ObservableObject {
     @Published var isLoading = false
 
     private let service: any MedicationService
+    private let nombres: [UUID: String]
+    private let recordatorios = RecordatoriosMedicamentos()
     private var recipientID: UUID?
     private var loadID: UUID?
 
-    init(service: any MedicationService) {
+    init(service: any MedicationService, nombres: [UUID: String] = [:]) {
         self.service = service
+        self.nombres = nombres
+    }
+
+    private func sincronizarRecordatorios(de recipientID: UUID) async {
+        guard let nombre = nombres[recipientID] else { return }
+        await recordatorios.sincronizar(medications, familiarID: recipientID, nombre: nombre)
     }
 
     func load(for recipientID: UUID) async {
@@ -29,6 +37,7 @@ final class MedicationViewModel: ObservableObject {
             let received = try await service.fetchMedications(for: recipientID)
             guard loadID == requestID, !Task.isCancelled else { return }
             medications = received
+            await sincronizarRecordatorios(de: recipientID)
         } catch {
             guard loadID == requestID, !Task.isCancelled else { return }
             errorMessage = "No se pudieron cargar los medicamentos: \(error.localizedDescription)"
@@ -42,6 +51,7 @@ final class MedicationViewModel: ObservableObject {
             if recipientID == saved.recipientID {
                 medications.removeAll { $0.id == saved.id }
                 medications.append(saved)
+                await sincronizarRecordatorios(de: saved.recipientID)
             }
             return nil
         } catch {
@@ -54,6 +64,7 @@ final class MedicationViewModel: ObservableObject {
         do {
             try await service.delete(medication)
             medications.removeAll { $0.id == medication.id }
+            await sincronizarRecordatorios(de: medication.recipientID)
             return nil
         } catch {
             return "No se pudo eliminar: \(error.localizedDescription)"

@@ -21,6 +21,7 @@ struct DashboardView: View {
         rolUsuario == UserRole.recibeCuidados.rawValue
     }
     @State private var mostrarEmergencia = false
+    @State private var avisosRed = AvisosRed.compartidos
     @Environment(\.openURL) private var abrirURL
 
     private var seleccionada: Familiar? {
@@ -39,6 +40,9 @@ struct DashboardView: View {
                     }
                     Button { mostrarEmergencia = true } label: { EmergenciaCard() }
                         .buttonStyle(.plain)
+                    if !avisosRed.avisos.isEmpty {
+                        seccionAvisos
+                    }
                     if let seleccionada {
                         seccionAccesos(seleccionada)
                         if preferencias.lecturaFacil {
@@ -66,7 +70,10 @@ struct DashboardView: View {
             }
             .background(Color(.systemBackground))
             .fondoBarraEstado()
-            .refreshable { await store.cargar() }
+            .refreshable {
+                await store.cargar()
+                await avisosRed.actualizar()
+            }
             .toolbar(.hidden, for: .navigationBar)
             .conDestinos()
         }
@@ -76,6 +83,7 @@ struct DashboardView: View {
         .task(id: store.estado) {
             // HU-19: deja lista la ficha de emergencia de cada familiar para usarla sin red.
             if store.estado == .listo {
+                await RecordatoriosMedicamentos().sincronizarTodos(store.familiares)
                 await SincronizadorFichaEmergencia().sincronizarTodas(store.familiares)
             }
         }
@@ -309,6 +317,39 @@ struct DashboardView: View {
                         }
                         .buttonStyle(.plain)
                     }
+                }
+            }
+        }
+    }
+
+    private var seccionAvisos: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SeccionHeader(titulo: "Avisos de tu red")
+            VStack(spacing: 10) {
+                ForEach(avisosRed.avisos.prefix(5)) { aviso in
+                    NavigationLink(value: Ruta.modulo(aviso.tipo.modulo, familiarID: aviso.familiarID)) {
+                        HStack(spacing: 14) {
+                            Image(systemName: aviso.tipo.icono)
+                                .icono(.mediano)
+                                .foregroundColor(.brandRed)
+                                .frame(width: 44)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(aviso.titulo)
+                                    .font(.app(.subheadline).weight(.semibold))
+                                    .foregroundColor(.primary)
+                                Text(aviso.mensaje)
+                                    .font(.app(.footnote))
+                                    .foregroundColor(.textoSuave)
+                            }
+                            .multilineTextAlignment(.leading)
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right").accessibilityHidden(true)
+                        }
+                        .padding(16)
+                        .tarjetaBorde()
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }
