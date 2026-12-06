@@ -58,6 +58,7 @@ struct MasView: View {
     @State private var ruta: [Ruta] = []
     @State private var confirmarCierre = false
     @State private var mostrarCambiarRol = false
+    @State private var mostrarSesiones = false
     @State private var archivoDatos: URL?
     @State private var procesandoCuenta = false
     @State private var confirmarEliminacion = false
@@ -100,6 +101,24 @@ struct MasView: View {
                         .padding(.horizontal, 16)
                         .tarjetaBorde(radio: 16)
                     }
+
+                    Button {
+                        mostrarSesiones = true
+                    } label: {
+                        HStack {
+                            Label("Dispositivos con sesión", systemImage: "iphone.and.arrow.forward")
+                                .font(.app(.headline))
+                                .foregroundColor(.primary)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.app(.caption))
+                                .foregroundColor(.textoSuave)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .padding(.horizontal, 16)
+                        .tarjetaBorde(radio: 16)
+                    }
+                    .buttonStyle(.plain)
 
                     Button {
                         mostrarCambiarRol = true
@@ -190,6 +209,9 @@ struct MasView: View {
             .conDestinos()
             .sheet(isPresented: $mostrarCambiarRol) {
                 CambiarRolView()
+            }
+            .sheet(isPresented: $mostrarSesiones) {
+                SesionesActivasView()
             }
             .confirmationDialog("¿Cerrar sesión?", isPresented: $confirmarCierre, titleVisibility: .visible) {
                 Button("Cerrar sesión", role: .destructive) {
