@@ -207,7 +207,8 @@ struct MedicationDetailView: View {
         await AvisosRed.compartidos.actualizar()
     }
 
-    private func cargarHistorial(medication: Medication, pasiva: Bool = false) async {
+    private func cargarHistorial(medication inicial: Medication, pasiva: Bool = false) async {
+        let medication = self.medication ?? inicial
         do {
             tomas = try await servicioTomas.historial(
                 familiarID: medication.recipientID, medicamentoID: medication.id, pasiva: pasiva
