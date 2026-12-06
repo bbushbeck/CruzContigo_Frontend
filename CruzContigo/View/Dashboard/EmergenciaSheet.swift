@@ -79,9 +79,9 @@ struct EmergenciaSheet: View {
                 opcion(
                     icono: "cross.circle.fill",
                     titulo: "Llamar a Cruz Roja",
-                    subtitulo: "065 · Ambulancias en Monterrey, N.L."
+                    subtitulo: "(81) 1477 1477 · Ambulancias en Monterrey, N.L."
                 ) {
-                    llamadaPendiente = Llamada(pregunta: "¿Llamar a Cruz Roja (065)?", numero: "065")
+                    llamadaPendiente = Llamada(pregunta: "¿Llamar a Cruz Roja al (81) 1477 1477?", numero: "8114771477")
                 }
 
                 if let persona, let telefono = persona.telefono {
