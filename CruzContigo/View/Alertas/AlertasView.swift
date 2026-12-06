@@ -65,9 +65,9 @@ struct AlertasView: View {
 
     private func fila(_ alerta: AlertaAyuda) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: alerta.estado == .enviada ? "exclamationmark.bubble.fill" : "checkmark.circle.fill")
+            Image(systemName: alerta.estado == .atendida ? "checkmark.circle.fill" : "exclamationmark.bubble.fill")
                 .icono(.mediano)
-                .foregroundStyle(alerta.estado == .enviada ? Color.brandRed : Color.green)
+                .foregroundStyle(alerta.estado == .atendida ? Color.green : Color.brandRed)
                 .frame(width: 44, height: 44)
                 .accessibilityHidden(true)
 
@@ -87,14 +87,14 @@ struct AlertasView: View {
                     Text(alerta.estado.titulo)
                         .font(.app(.caption).weight(.semibold))
                 }
-                if alerta.estado == .enviada && puedeAtender {
+                if alerta.estado == .enviada && puedeAtender && !alerta.esTuya {
                     Button {
                         Task { await atender(alerta) }
                     } label: {
                         if atendiendo == alerta.id {
                             ProgressView()
                         } else {
-                            Label("Marcar como atendida", systemImage: "checkmark")
+                            Label("Confirmar recepción", systemImage: "checkmark")
                         }
                     }
                     .buttonStyle(.bordered)
@@ -109,9 +109,9 @@ struct AlertasView: View {
     }
 
     private func textoAtendida(_ quien: String, en fecha: Date?) -> String {
-        guard let fecha else { return "Atendida por \(quien)" }
+        guard let fecha else { return "Recepción confirmada por \(quien)" }
         let hora = fecha.formatted(.dateTime.hour().minute().locale(Locale(identifier: "es_MX")))
-        return "Atendida por \(quien) a las \(hora)"
+        return "Recepción confirmada por \(quien) a las \(hora)"
     }
 
     private func cargar() async {
@@ -124,6 +124,7 @@ struct AlertasView: View {
             withAnimation { alertas = lista }
         } catch {
             guard !Task.isCancelled else { return }
+            alertas = []
             self.error = "No se pudieron cargar las alertas: \(error.localizedDescription)"
         }
     }
@@ -141,7 +142,8 @@ struct AlertasView: View {
             }
             await AvisosRed.compartidos.actualizar()
         } catch {
-            mensajeOperacion = error.localizedDescription
+            mensajeOperacion = "No pudimos confirmar el cambio: \(error.localizedDescription)"
+            alertas = []
             await cargar()
         }
     }

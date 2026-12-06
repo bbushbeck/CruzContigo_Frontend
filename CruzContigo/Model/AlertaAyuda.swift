@@ -7,9 +7,9 @@ enum CanalAlerta: String, Codable {
 
     var descripcion: String {
         switch self {
-        case .emergencias: "Llamó a emergencias"
-        case .contactoEmergencia: "Llamó a un contacto de emergencia"
-        case .redCuidado: "Avisó a su red de cuidado"
+        case .emergencias: "Solicitud de ayuda a emergencias"
+        case .contactoEmergencia: "Solicitud de ayuda a un contacto"
+        case .redCuidado: "Solicitud de ayuda a su red"
         }
     }
 }
@@ -19,8 +19,8 @@ enum EstadoAlerta: String, Codable {
 
     var titulo: String {
         switch self {
-        case .enviada: "Sin atender"
-        case .atendida: "Atendida"
+        case .enviada: "Registrada · recepción sin confirmar"
+        case .atendida: "Recepción confirmada"
         case .cancelada: "Cancelada"
         case .fallida: "No se pudo enviar"
         }
@@ -34,16 +34,32 @@ struct AlertaAyuda: Decodable, Identifiable, Hashable {
     let creadaPor: String
     let esTuya: Bool
     let estado: EstadoAlerta
+    let estadoReal: String?
     let atendidaPor: String?
     let atendidaEn: Date?
     let creadaEn: Date
+
+    var estadoVerificado: Bool {
+        switch estado {
+        case .enviada:
+            (estadoReal == nil || estadoReal == "registrada") && atendidaPor == nil && atendidaEn == nil
+        case .atendida:
+            (estadoReal == nil || estadoReal == "confirmada") && atendidaPor?.isEmpty == false && atendidaEn != nil
+        case .cancelada, .fallida:
+            estadoReal == nil || estadoReal == estado.rawValue
+        }
+    }
 }
 
 struct DatosAlerta: Encodable {
     let canal: CanalAlerta
+    var id: UUID? = nil
 }
 
 struct AlertaEnviada: Decodable {
     let alerta: AlertaAyuda
     let notificados: Int
+    let destinatariosDisponibles: Int?
+
+    var disponibles: Int { destinatariosDisponibles ?? notificados }
 }

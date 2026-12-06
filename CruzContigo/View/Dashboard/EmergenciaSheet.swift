@@ -27,7 +27,8 @@ struct EmergenciaSheet: View {
 
     enum AvisoEnviado: Equatable {
         case enviando
-        case enviado(Int)
+        case registrada(Int)
+        case confirmada
         case fallo(String)
     }
 
@@ -176,13 +177,19 @@ struct EmergenciaSheet: View {
     }
 
     private func avisarRed(_ llamada: Llamada) {
-        guard let persona else { return }
+        guard avisoRed != .enviando else { return }
+        guard let persona else {
+            avisoRed = .fallo("No hay una persona seleccionada para registrar el aviso.")
+            return
+        }
         ultimaLlamada = llamada
         withAnimation { avisoRed = .enviando }
         Task {
             do {
-                let enviada = try await AlertasAyudaService().enviar(llamada.canal, familiarID: persona.id)
-                withAnimation { avisoRed = .enviado(enviada.notificados) }
+                let enviada = try await AlertasAyudaService().enviar(llamada.canal, familiarID: persona.id, id: llamada.id)
+                withAnimation {
+                    avisoRed = enviada.alerta.estado == .atendida ? .confirmada : .registrada(enviada.disponibles)
+                }
             } catch {
                 withAnimation { avisoRed = .fallo(error.localizedDescription) }
             }
@@ -196,16 +203,20 @@ struct EmergenciaSheet: View {
             Label("Avisando a tu red de cuidado…", systemImage: "antenna.radiowaves.left.and.right")
                 .font(.app(.subheadline))
                 .foregroundColor(.textoSuave)
-        case .enviado(let notificados):
-            Label(textoAvisados(notificados), systemImage: "checkmark.circle.fill")
+        case .registrada(let disponibles):
+            Label(textoAvisados(disponibles), systemImage: "tray.full")
+                .font(.app(.subheadline).weight(.semibold))
+                .foregroundColor(.textoSuave)
+        case .confirmada:
+            Label("Un integrante de tu red confirmó la recepción.", systemImage: "checkmark.circle.fill")
                 .font(.app(.subheadline).weight(.semibold))
                 .foregroundColor(.green)
         case .fallo(let mensaje):
             VStack(alignment: .leading, spacing: 8) {
-                Label("No se pudo avisar a tu red: \(mensaje)", systemImage: "exclamationmark.triangle.fill")
+                Label("No pudimos confirmar el registro del aviso: \(mensaje)", systemImage: "exclamationmark.triangle.fill")
                     .font(.app(.subheadline).weight(.semibold))
                     .foregroundColor(.brandRed)
-                if let ultimaLlamada {
+                if let ultimaLlamada, persona != nil {
                     Button("Reintentar aviso") { avisarRed(ultimaLlamada) }
                         .font(.app(.subheadline).weight(.bold))
                         .foregroundColor(.brandRed)
@@ -218,7 +229,7 @@ struct EmergenciaSheet: View {
     private func textoAvisados(_ notificados: Int) -> String {
         if notificados == 0 { return "Solicitud registrada. Aún no hay más personas en tu red." }
         let personas = notificados == 1 ? "1 persona" : "\(notificados) personas"
-        return "Avisamos a \(personas) de tu red."
+        return "Solicitud registrada. Disponible para \(personas) de tu red; recepción sin confirmar."
     }
 
     private func opcion(icono: String, titulo: String, subtitulo: String, accion: @escaping () -> Void) -> some View {
